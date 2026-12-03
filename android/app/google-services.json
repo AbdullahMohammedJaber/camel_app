@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "951650248469",
+    "project_id": "camelmarket-a4d65",
+    "storage_bucket": "camelmarket-a4d65.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:951650248469:android:7a679315cfe07464daeb1c",
+        "android_client_info": {
+          "package_name": "com.onpoint.camel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRjYERMpi3Sj4V1sfd5Uxv1GBgwgien6E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:951650248469:android:6271769f1eca1d86daeb1c",
+        "android_client_info": {
+          "package_name": "com.onpoint.camel_market"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRjYERMpi3Sj4V1sfd5Uxv1GBgwgien6E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
