@@ -1,0 +1,35 @@
+App purpose
+Camel Market (سوق الإبل) is a marketplace for buying and selling camels and camel supplies in Kuwait. Buyers browse fixed-price listings, follow real-time auctions, watch sellers' live streams, and chat with sellers. Camels and goods are never bought in the app: buyer and seller agree in chat and complete the deal in person, outside the app. The interface is in Arabic only (right-to-left).
+
+Demo accounts (log in with phone number + password)
+1) Buyer (Customer):     +96556789123  /  Abood@2001
+2) Seller (Store owner): +96556789124  /  Abood@2001
+Both accounts are already verified, so every feature can be tested without paying.
+
+Guest browsing
+No account is needed to browse products, auctions, stores and live streams. An account is needed only for actions: bidding, chatting, commenting, reporting and selling.
+
+How to test: Buyer account
+- Home: browse products, sellers' stores and categories.
+- Auctions: open an auction and place a bid. Bids update in real time.
+- Live: join a seller's live stream and comment. Use the report button to report a stream.
+- Chat: message a seller from a product or store page.
+- Profile: products, wallet, and account settings, including "Delete account" (حذف الحساب).
+
+How to test: Seller account (Store owner)
+- Add and manage fixed-price products.
+- Create an auction and follow its bids.
+- Start a live stream (camera and microphone permissions are requested at this point).
+- Reply to buyers in chat.
+- Wallet: shows the points balance and the feature plans that use points.
+
+Payments
+- Account verification fee: a one-time fee paid through MyFatoorah in a web view. Users upload ID documents, and our team reviews them before the account can bid, comment in lives, publish auctions or start lives. The fee does not renew. The demo accounts have already paid it.
+- Points (wallet): the app cannot buy points. Our administrators add them to sellers' wallets from the admin dashboard. 1 point = 1 KWD. Sellers spend points on promotion plans (featured auction, product advertisement, live stream, product package).
+- Camels and goods are never paid for in the app.
+
+User-generated content
+Users can report live streams. A stream is stopped automatically when reports reach a limit, and administrators review the reports.
+
+Account deletion
+Profile > حذف الحساب (Delete account).

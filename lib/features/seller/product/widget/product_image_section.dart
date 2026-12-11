@@ -14,12 +14,16 @@ class ProductImagesSection extends StatelessWidget {
   final VoidCallback onTap;
   final Function(int index) onDelete;
 
+  /// Shows the images only, without adding or deleting.
+  final bool readOnly;
+
   const ProductImagesSection({
     super.key,
     required this.images,
     required this.oldImages,
     required this.onTap,
     required this.onDelete,
+    this.readOnly = false,
   });
 
   @override
@@ -34,77 +38,79 @@ class ProductImagesSection extends StatelessWidget {
         const SectionTitle(AppStrings.imagesProduct),
         const SizedBox(height: 12),
 
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            height: 140,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(.08),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      const Icon(
-                        Icons.photo_camera_outlined,
-                        size: 35,
-                        color: Color(0xFFC7C7C7),
-                      ),
-                      Positioned(
-                        right: 10,
-                        bottom: 10,
-                        child: Container(
-                          width: 17,
-                          height: 17,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.add,
-                            size: 12,
-                            color: Colors.white,
+        if (!readOnly) ...[
+          GestureDetector(
+            onTap: onTap,
+            child: Container(
+              height: 140,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: border),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(.08),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Icon(
+                          Icons.photo_camera_outlined,
+                          size: 35,
+                          color: Color(0xFFC7C7C7),
+                        ),
+                        Positioned(
+                          right: 10,
+                          bottom: 10,
+                          child: Container(
+                            width: 17,
+                            height: 17,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add,
+                              size: 12,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  totalCount == 0
-                      ? AppStrings.adghtLakhtyarAlswr
-                      : AppStrings.addMoreValue(totalCount),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 5),
+                  Text(
+                    totalCount == 0
+                        ? AppStrings.adghtLakhtyarAlswr
+                        : AppStrings.addMoreValue(totalCount),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
 
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
 
         if (totalCount > 0)
           GridView.builder(
@@ -141,39 +147,42 @@ class ProductImagesSection extends StatelessWidget {
                             ),
                   ),
 
-                  Positioned(
-                    top: 5,
-                    right: 5,
-                    child: GestureDetector(
-                      onTap: () => onDelete(index),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        padding: const EdgeInsets.all(4),
-                        child: const Icon(
-                          Icons.close,
-                          size: 16,
-                          color: Colors.white,
+                  if (!readOnly)
+                    Positioned(
+                      top: 5,
+                      right: 5,
+                      child: GestureDetector(
+                        onTap: () => onDelete(index),
+                        child: Container(
+                          decoration: const BoxDecoration(
+                            color: Colors.red,
+                            shape: BoxShape.circle,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          child: const Icon(
+                            Icons.close,
+                            size: 16,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               );
             },
           ),
 
-        const SizedBox(height: 10),
+        if (!readOnly) ...[
+          const SizedBox(height: 10),
 
-        const Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            AppStrings.youCanAddHtaNumberImages,
-            style: TextStyle(fontSize: 14, color: Color(0xFF7F7F7F)),
+          const Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              AppStrings.youCanAddHtaNumberImages,
+              style: TextStyle(fontSize: 14, color: Color(0xFF7F7F7F)),
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

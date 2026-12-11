@@ -9,8 +9,8 @@ import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_form_faild.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/features/auth/forgot_password.dart';
-import 'package:camel_market/features/auth/signup.dart';
 import 'package:camel_market/features/customer/root/root_customer_screen.dart';
+import 'package:camel_market/features/auth/signup.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/util/widgets/custom_validation.dart';
@@ -80,13 +80,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                       child: CustomTextFormField(
                         label: AppStrings.phone,
-                        hint: AppStrings.phoneHint,
+                        hint: '5XXXXXXX',
                         keyboardType: TextInputType.phone,
                         controller: phoneController,
                         maxLength: 8,
                         textAlign: TextAlign.left,
                         inputFormatters: [KuwaitPhoneInputFormatter()],
-                        prefixIcon: const _KuwaitPhonePrefix(),
+                        suffixIcon: const _KuwaitPhonePrefix(),
                       ),
                     ),
                   ),
@@ -155,16 +155,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       },
                     ),
                   ),
-                  SizedBox(height: hi * 0.015),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: CustomButton(
-                      title: AppStrings.loginAsGuest,
-                      colorButton: AppColors.primary.withValues(alpha: 0.08),
-                      colorTitle: AppColors.primary,
-                      onTap: () => toRemoveAll(const RootCustomerScreen()),
-                    ),
-                  ),
                   SizedBox(height: hi * 0.02),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -195,6 +185,34 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  SizedBox(height: hi * 0.01),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 15),
+                          child: CustomText(
+                            text: AppStrings.or,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(color: AppColors.border, thickness: 1),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: hi * 0.02),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: _GuestButton(),
                   ),
                   SizedBox(height: hi * 0.02),
 
@@ -260,6 +278,46 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _GuestButton extends StatelessWidget {
+  const _GuestButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => toRemoveAll(const RootCustomerScreen()),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.primary, width: 1.2),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 22,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              CustomText(
+                text: AppStrings.browseAsGuest,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

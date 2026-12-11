@@ -5,15 +5,6 @@ class AppStrings {
   static const String appName = 'سوق الإبل';
   static const String welcomeMessage = 'Welcome to Camel Market!';
   static const String arabicCommaSpace = '، ';
-  static const String next = 'التالي';
-  static const String previous = 'السابق';
-  static const String signupStepData = 'البيانات';
-  static const String signupStepIdentity = 'ملفات الهوية';
-  static const String phoneHint = '5XXXXXXX';
-  static const String loginAsGuest = 'الدخول كزائر';
-  static const String guestProfileTitle = 'أنت تتصفح كزائر';
-  static const String guestProfileMessage =
-      'سجّل الدخول لإضافة إعلان أو مراسلة البائعين أو المشاركة في المزادات.';
   static const String noInternet = 'لا يتوفر اتصال بالإنترنت';
   static const String requiredInput = 'يرجى ملئ هذا الحقل !';
   static const String confirmPasswordNotEqual =
@@ -70,8 +61,54 @@ class AppStrings {
       'هذه الميزة تحتاج إلى تسجيل الدخول والمصادقة قبل المتابعة.';
   static const String
   youCanBrowseAuctionsAsGuestButBiddingAndLiveLiveRequiresAccountA =
-      'يمكنك تصفح المزادات كزائر، لكن المزايدة والبث المباشر تتطلب حسابًا.';
+      'يمكنك تصفح الإعلانات والمزادات والمتاجر كزائر، لكن المزايدة والمراسلة والإبلاغ تتطلب حسابًا.';
   static const String lahqA = 'لاحقًا';
+  static const String browseAsGuest = 'تصفح كزائر';
+  static const String guestProfileTitle = 'أنت تتصفح كزائر';
+  static const String guestProfileMessage =
+      'سجّل الدخول لإضافة إعلان أو مراسلة البائعين أو المشاركة في المزادات.';
+  static const String editProfile = 'تعديل الملف الشخصي';
+  static const String profileSectionAccount = 'الحساب';
+  static const String profileSectionGeneral = 'عام';
+  static const String profileSectionSession = 'الجلسة';
+  static const String profileSectionActivity = 'نشاطي';
+  static const String buyerData = 'بيانات المشتري';
+  static const String profileSectionCategories = 'الأقسام';
+  static const String myPackages = 'باقاتي';
+  static const String noMyPackagesCurrently = 'لا توجد باقات حاليًا';
+  static const String noActivePackagesCurrently = 'لا توجد باقات فعالة حاليًا';
+  static const String packagesTabActive = 'الفعالة';
+  static const String packagesTabAll = 'الكل';
+  static const String packageActive = 'نشطة';
+  static const String packageExpired = 'منتهية';
+  static const String packageCategory = 'القسم';
+  static const String packageStartDate = 'تاريخ البدء';
+  static const String packageEndDate = 'تاريخ الانتهاء';
+  static const String packageRemainingProducts = 'المنتجات المتبقية';
+  static const String packageUnnamed = 'باقة';
+  static const String wonAuctions = 'المزادات الفائزة';
+  static const String participatedAuctions = 'المزادات المشارك بها';
+
+  // Permissions
+  static const String openSettings = 'فتح الإعدادات';
+  static const String cameraPermissionTitle = 'الوصول إلى الكاميرا';
+  static const String cameraPermissionAdMessage =
+      'يستخدم التطبيق الكاميرا لتصوير الإبل والمنتجات عند إضافة إعلان أو مزاد.';
+  static const String cameraPermissionProfileMessage =
+      'يستخدم التطبيق الكاميرا لالتقاط صورة لملفك الشخصي أو متجرك.';
+  static const String cameraPermissionIdentityMessage =
+      'يستخدم التطبيق الكاميرا لتصوير وثيقة الهوية المطلوبة للتحقق من حسابك.';
+  static const String livePermissionTitle = 'الكاميرا والميكروفون للبث';
+  static const String livePermissionMessage =
+      'يستخدم التطبيق الكاميرا والميكروفون لبث فيديو مباشر بالصوت والصورة لعرض إبلك على المشترين.';
+  static const String permissionDisabledTitle = 'الإذن غير مفعّل';
+  static const String cameraPermissionDisabledMessage =
+      'الوصول إلى الكاميرا غير مفعّل لهذا التطبيق. يمكنك تفعيله من الإعدادات إذا رغبت.';
+  static const String livePermissionDisabledMessage =
+      'الوصول إلى الكاميرا أو الميكروفون غير مفعّل لهذا التطبيق. يمكنك تفعيله من الإعدادات إذا رغبت.';
+  static const String livePermissionNeeded =
+      'البث المباشر يحتاج إلى الكاميرا والميكروفون';
+  static const String enableCameraAndMic = 'تفعيل الكاميرا والميكروفون';
   static const String loginLogin = 'تسجيل الدخول';
   static const String byContinuingYouAgreeOn = 'بمتابعتك، فإنك توافق على ';
   static const String termsService = 'شروط الخدمة';
@@ -164,6 +201,7 @@ class AppStrings {
   static const String waitingStartVideoSeller = 'بانتظار بدء فيديو البائع...';
   static const String addComment = 'أضف تعليق...';
   static const String endedLiveStreamLive = 'انتهى البث المباشر';
+  static const String liveTimeEnded = 'انتهى وقت البث، تم إيقافه تلقائيًا';
   static const String loginLlbth = 'الدخول للبث';
   static const String changePasswordPassword = 'تغيير كلمة المرور';
   static const String aboutApp = 'عن التطبيق';
@@ -302,7 +340,6 @@ class AppStrings {
   static const String addMzad = 'إضافة مزاد';
   static const String activeAlan = 'نشط الان';
   static const String addProduct = 'إضافة منتج';
-  static const String manageMyProducts = 'إدارة منتجاتي';
   static const String inshaMzad = 'إنشاء مزاد';
   static const String actionsQuick = 'إجراءات سريعة';
   static const String myProducts = 'منتجاتي';
@@ -347,8 +384,12 @@ class AppStrings {
   static const String weightApproxKg = 'الوزن التقريبي (كجم)';
   static const String weightApprox = 'الوزن التقريبي';
   static const String selectCategory = 'اختيار التصنيف';
+  static const String selectCategoryHint = 'اختر تصنيف المنتج';
   static const String chooseCategorySuitableLmntjk =
       'اختر التصنيف المناسب لمنتجك';
+  static const String noOpenCategoriesTitle = 'لا توجد أقسام مفتوحة';
+  static const String noOpenCategoriesMessage =
+      'يجب عليك التوجه إلى الملف الشخصي وفتح القسم الذي تحتاجه من الأقسام المغلقة';
   static const String deleteProduct = 'حذف المنتج';
   static const String isYouSureFromDeleteProduct = 'هل أنت متأكد من حذف المنتج';
   static const String
@@ -368,12 +409,11 @@ class AppStrings {
   static const String changeImageProfileProfile2 = 'تغيير صورة الملف الشخصي';
   static const String selectFromGallery2 = 'اختيار من المعرض';
   static const String camelMarketTitle = 'سوق الابل';
-  static const String wwwCamelMarket =
-      'www.الابل.com | www.camel_market.market';
+  static const String wwwCamelMarket = 'www.ابل.com | www.camel.market';
   static const String loadingAlthmyl = 'جاري التحميل';
-  static const String camelsAreBlessing = 'الابل بركة';
+  static const String camelsAreBlessing = 'الإبل عز لأهلها';
   static const String sydnaMhmd = 'سيدنا محمد ﷺ';
-  static const String amwlhAlbya = '. %  عمولة البيع';
+  static const String amwlhAlbya = '0% عمولة البيع';
   static const String doneLoginLoginBnjah = 'تم تسجيل الدخول بنجاح';
   static const String doneTakydAccountAlrjaLoginLogin =
       'تم تأكيد الحساب الرجاء تسجيل الدخول';
@@ -425,17 +465,12 @@ class AppStrings {
   static const String walletAddressTitle = 'عنوان محفظتي';
   static const String totalBalance = 'الرصيد الكلي';
   static const String points = 'النقاط';
-  static const String chargeBalance = 'شحن رصيد';
-  static const String walletTopupByAdmin =
-      'يتم شحن رصيد المحفظة عن طريق إدارة التطبيق. للشحن يرجى التواصل مع الإدارة.';
-  static const String enterChargeAmount = 'أدخل قيمة الرصيد المراد شحنه';
-  static const String amountValue = 'قيمة الرصيد';
-  static const String continueChargePoints = 'متابعة شحن النقاط';
   static const String choosePaymentMethod = 'اختر وسيلة الدفع';
   static const String visa = 'VISA';
   static const String masterCard = 'MasterCard';
   static const String kNet = 'KNET';
-  static String walletBalance(Object? value0) => '$value0 د.ك';
+  static String walletBalance(Object? value0) => '$value0 نقطة';
+  static const String pointValueNote = 'ملاحظة: كل نقطة تساوي 1 دينار كويتي';
 
   static String valueNqth(Object? value0) => '$value0 نقطة';
 
@@ -461,6 +496,48 @@ class AppStrings {
   static const String imageIdFront = 'صورة الهوية الأمامية';
   static const String imageIdBack = 'صورة الهوية الخلفية';
   static const String imagePersonalMaId = 'صورة شخصية مع الهوية';
+
+  // Account verification wizard
+  static const String stepChoosePlan = 'اختيار الباقة';
+  static const String stepIdentity = 'صور الهوية';
+  static const String stepBusiness = 'بيانات النشاط';
+  static const String choosePlanSubtitle =
+      'اختر الباقة المناسبة لك لإكمال توثيق حسابك';
+  static const String identitySubtitle =
+      'أرفق صورًا واضحة للهوية من الأمام والخلف وصورة شخصية وأنت تحمل الهوية';
+  static const String businessSubtitle =
+      'أرفق بيانات ووثائق النشاط التجاري الخاصة بك';
+  static const String selectPlanFirst = 'الرجاء اختيار الباقة أولًا';
+  static const String completeBusinessData =
+      'الرجاء إدخال اسم الشركة وإرفاق جميع الوثائق المطلوبة';
+  static const String companyName = 'اسم الشركة';
+  static const String enterCompanyName = 'أدخل اسم الشركة';
+  static const String commercialLicense = 'الرخصة التجارية';
+  static const String articlesOfAssociation = 'عقد التأسيس';
+  static const String beneficialOwnersDocument = 'وثيقة المستفيدين الفعليين';
+  static const String uploadDocument = 'اضغط لإرفاق الملف';
+  static const String documentHint = 'PDF أو صورة';
+  static const String pickFile = 'ملف';
+  static const String pickFileSubtitle = 'اختيار ملف PDF أو صورة من الجهاز';
+  static const String submitAndPay = 'إرسال والمتابعة للدفع';
+  static const String noPlansAvailable = 'لا توجد باقات متاحة حاليًا';
+  static const String verificationFiles = 'ملفات التوثيق';
+  static const String editIdentitySubtitle =
+      'يمكنك عرض صور الهوية واستبدال أي صورة منها';
+  static const String editBusinessSubtitle =
+      'يمكنك عرض وثائق النشاط وتعديل اسم الشركة أو استبدال أي وثيقة';
+  static const String noChangesToSave = 'لا توجد تعديلات لحفظها';
+  static const String completePreviousVerificationPayment =
+      'لديك طلب توثيق سابق، أكمل الدفع لإتمام التوثيق';
+  static const String verificationSubmitted =
+      'تم إرسال طلب التوثيق بنجاح وهو قيد المراجعة';
+  static const String accountVerifiedSuccessfully = 'تم توثيق حسابك بنجاح';
+  static const String verificationFilesReadOnly =
+      'لا يمكن تعديل ملفات التوثيق حاليًا، يمكنك عرضها فقط';
+  static const String noFileUploaded = 'لم يتم رفع ملف';
+  static const String closeText = 'إغلاق';
+  static const String verificationUnderReview =
+      'طلب توثيق حسابك قيد المراجعة، سيتم إشعارك عند الموافقة';
   static const String passwordPasswordMustAnTkwnNumberKhanatOnLeast =
       'كلمة المرور يجب أن تكون 6 خانات على الأقل';
   static const String numberPhoneMustAnYhtwyOnNumbersFqt =
@@ -487,8 +564,6 @@ class AppStrings {
       'هل أنت متأكد من حذف الحساب؟';
   static const String sytmDeleteYourAccountWlaYmknAltrajaAboutHthhAlamlyh =
       'سيتم حذف حسابك ولا يمكن التراجع عن هذه العملية.';
-  static const String alialanatActive = 'الإعلانات النشطة';
-  static const String alialanatEnded = 'الإعلانات المنتهية';
   static const String noExistsSubscription = 'لا يوجد اشتراك';
   static const String noNoKhttMtahhLnshrProduct =
       'لا توجد خطط متاحة لنشر المنتج';
@@ -505,7 +580,6 @@ class AppStrings {
   static const String klCategories = 'كل الأقسام';
   static const String openCategories = 'الأقسام المفتوحة';
   static const String closedCategories = 'الأقسام المغلقة';
-  static const String infoAlmaln = 'معلومات المعلن';
   static const String infoStable = 'معلومات الإسطبل';
   static const String nameStable = 'اسم الإسطبل : ';
   static const String whatsapp = 'واتساب : ';
@@ -524,13 +598,24 @@ class AppStrings {
   static const String alrjaIrfaqImagesIdAlmtlwbh =
       'الرجاء إرفاق صور الهوية المطلوبة';
   static const String failedAlhswlOnRabtPayment = 'تعذر الحصول على رابط الدفع';
-  static const String amyl = 'عميل';
-  static const String ownerMtjr = 'صاحب متجر';
-  static const String ownerIstbl = 'صاحب إسطبل';
-  static const String maln = 'معلن';
+  static const String chargeBalance = 'شحن رصيد';
+  static const String enterChargeAmount = 'أدخل قيمة الرصيد المراد شحنه';
+  static const String amountValue = 'قيمة الرصيد';
+  static const String continueChargePoints = 'متابعة شحن النقاط';
   static const String alrjaAdkhalValueBalanceWantedCharge =
       'الرجاء ادخال قيمة الرصيد المراد شحنه';
+  static const String amyl = 'عميل';
+  static const String ownerMtjr = 'صاحب متجر';
+  static const String ownerIstbl = 'صاحب شبك';
+  static const String signupStepInfo = 'البيانات الأساسية';
+  static const String signupStepIdentity = 'إرفاق الهوية';
+  static const String next = 'التالي';
+  static const String previous = 'السابق';
+  static const String identityImagesRequired =
+      'إرفاق صور الهوية الثلاث مطلوب لإتمام إنشاء الحساب.';
   static const String balanceNotKafy = 'الرصيد غير كافي';
+  static const String noWalletBalance =
+      'لا يوجد رصيد في المحفظة يرجى الشحن عن طريق التواصل مع الدعم الفني';
   static const String
   doneVerifiedFromNumberPhoneYouCanBrowsePlatformBenefitFromServicesMustVerify =
       doneAlthqqFromNumberAlhatfYouCanBrowseAlmnshLlastfadhFromAlkhdmatMustVerifyAccount;
@@ -552,12 +637,17 @@ class AppStrings {
       'رقم الجوال الكويتي يجب أن يكون 8 أرقام ويبدأ بـ 5 أو 6 أو 9';
   static const String kuwaitiPhoneMustStartWith569 =
       'رقم الجوال الكويتي يجب أن يبدأ بـ 5 أو 6 أو 9';
+  static const String guestLoginCardTitle = 'سجّل دخولك الآن';
+  static const String guestLoginCardSubtitle =
+      'زايد، تابع البث المباشر وتواصل مع البائعين';
   static const String lifetime = 'مدى الحياة';
   static const String day = 'يوم';
   static const String week = 'أسبوع';
   static const String month = 'شهر';
+  // The number is isolated left to right (U+2066 … U+2069) so the RTL line
+  // keeps the country code before it: +965 55550535, not 55550535 965+.
   static String otpSentToWhatsapp(Object? phone) =>
-      'لقد أرسلنا رمزاً مكوناً من 6 أرقام إلى واتساب الرقم $phone';
+      'لقد أرسلنا رمزاً مكوناً من 6 أرقام إلى واتساب الرقم \u2066$phone\u2069';
   static String kwdAmount(Object? value) => '$value د.ك';
   static String riyalAmount(Object? value) => '$value ريال';
   static String daysCount(Object? value) => '$value أيام';
@@ -565,6 +655,26 @@ class AppStrings {
   static String monthsCount(Object? value) => '$value أشهر';
   static String productCount(Object? value) => '$value منتج';
   static String chooseFileValue(Object? value) => 'اضغط لاختيار $value';
+
+  //////////////// APP UPDATE /////////////////
+  static const String appUpdateTitle = 'تحديث جديد متاح';
+  static const String appUpdateMessage =
+      'يتوفر إصدار جديد من التطبيق بتحسينات وميزات جديدة. ننصحك بالتحديث الآن.';
+  static const String appUpdateForceTitle = 'التحديث مطلوب';
+  static const String appUpdateForceMessage =
+      'هذا الإصدار لم يعد مدعوماً. يرجى تحديث التطبيق للمتابعة.';
+  static const String appUpdateNow = 'تحديث الآن';
+  static String appUpdateVersions(Object? installed, Object? latest) =>
+      'إصدارك $installed ← الإصدار الجديد $latest';
+
+  //////////////// OTHER MARKETS /////////////////
+  static const String otherMarketsTitle = 'أسواقنا الأخرى';
+  static const String marketSheepName = 'سوق الغنم';
+  static const String marketHorseName = 'سوق الخيل';
+  static const String marketCamelName = 'سوق الابل';
+  static const String marketSheepLink = 'www.غنم.com';
+  static const String marketHorseLink = 'www.خيل.com';
+  static const String marketCamelLink = 'www.الابل.com';
 
   // Disable instantiation
   AppStrings._();

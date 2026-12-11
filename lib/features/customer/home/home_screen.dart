@@ -106,7 +106,8 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
 
                 ItemTitleBar(),
 
-                Divider(color: AppColors.border, thickness: 1),
+                if (HelperAuth().getLogin())
+                  Divider(color: AppColors.border, thickness: 1),
 
                 SizedBox(height: hi * 0.03),
 
@@ -116,8 +117,8 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
                   Column(
                     children: [SizedBox(height: hi * 0.03), LastLiveAuctions()],
                   ),
-                if (HelperAuth().getLogin())
-                  Column(children: [SizedBox(height: hi * 0.03), BestShops()]),
+                SizedBox(height: hi * 0.03),
+                BestShops(),
 
                 SizedBox(height: hi * 0.03),
 

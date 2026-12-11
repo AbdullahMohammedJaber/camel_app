@@ -11,12 +11,6 @@ class CategoryUsecase {
     return await categoryRepoImpl.getCategory(page: page);
   }
 
-  Future<ApiResult<CategoryResponse>> getAdvertiserCategories({
-    required int page,
-  }) async {
-    return await categoryRepoImpl.getAdvertiserCategories(page: page);
-  }
-
   Future<ApiResult<CategoryResponse>> getOpeningClosingCategories({
     required bool hasActivePackage,
     required int page,

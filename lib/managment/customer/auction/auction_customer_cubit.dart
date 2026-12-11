@@ -31,6 +31,11 @@ class AuctionCustomerCubit extends Cubit<AuctionsCustomerState> {
 
   Timer? _debounce;
 
+  /// Fires at the auction's end time so bidding closes on its own, without
+  /// waiting for the hub's AuctionEnded event. No winner is picked here: the
+  /// seller still accepts the highest bid manually.
+  Timer? _autoEndTimer;
+
   StreamSubscription<AuctionBidUpdateModel>? _bidUpdateSubscription;
   StreamSubscription<AuctionEndedModel>? _auctionEndedSubscription;
   StreamSubscription<AuctionStoppedModel>? _auctionStoppedSubscription;
@@ -65,6 +70,42 @@ class AuctionCustomerCubit extends Cubit<AuctionsCustomerState> {
     }
 
     return detailsStatus;
+  }
+
+  void _scheduleAutoEnd() {
+    _autoEndTimer?.cancel();
+    _autoEndTimer = null;
+
+    final details = state.detailsAuctionResponse?.data;
+    final end = details?.endTime;
+    if (details == null || end == null) return;
+    if (!AuctionServerStatus.fromValue(details.status).isActive) return;
+
+    final remaining = end.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      _markAuctionEndedLocally();
+      return;
+    }
+
+    _autoEndTimer = Timer(remaining, _markAuctionEndedLocally);
+  }
+
+  void _markAuctionEndedLocally() {
+    _autoEndTimer = null;
+    if (isClosed) return;
+
+    final details = state.detailsAuctionResponse?.data;
+    if (details == null) return;
+    if (!AuctionServerStatus.fromValue(details.status).isActive) return;
+
+    details.status = AuctionServerStatus.ended.value;
+
+    emit(
+      state.copyWith(
+        buyerAuctionStatus: BuyerAuctionRealtimeStatus.ended,
+        isPlacingBid: false,
+      ),
+    );
   }
 
   Future<void> fetchAuctions({
@@ -286,6 +327,7 @@ class AuctionCustomerCubit extends Cubit<AuctionsCustomerState> {
             clearDetailsError: true,
           ),
         );
+        _scheduleAutoEnd();
       },
       onFailed: (msg, code) {
         emit(state.copyWith(isDetailsLoading: false, detailsError: msg));
@@ -364,7 +406,7 @@ class AuctionCustomerCubit extends Cubit<AuctionsCustomerState> {
             lastBidUpdate: event,
             realtimeBids: updatedBids,
             auctionHubStatus: AuctionHubStatus.connected,
-            buyerAuctionStatus: BuyerAuctionRealtimeStatus.active,
+            buyerAuctionStatus: _detailsStatusOrActive(),
             clearBidError: true,
             clearAuctionHubError: true,
           ),
@@ -556,6 +598,7 @@ class AuctionCustomerCubit extends Cubit<AuctionsCustomerState> {
   @override
   Future<void> close() async {
     _debounce?.cancel();
+    _autoEndTimer?.cancel();
     await leaveCurrentAuction();
     await _auctionHubService.dispose();
     return super.close();

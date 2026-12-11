@@ -151,7 +151,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
 
             prefixIcon: widget.prefixIcon,
 
-            // Suffix Icon (custom only)
+            // Suffix: password toggle, else the caller's suffixIcon (the left side in RTL)
             suffixIcon:
                 widget.isPassword
                     ? IconButton(
@@ -168,7 +168,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
                         });
                       },
                     )
-                    : SizedBox(),
+                    : widget.suffixIcon ?? const SizedBox(),
 
             // Content Padding
             contentPadding:

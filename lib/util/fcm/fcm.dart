@@ -8,6 +8,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
+import 'package:camel_market/firebase_options.dart';
 import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/managment/auth/helper.dart';
 
@@ -135,11 +136,23 @@ class NotificationService {
     );
 
     if (Platform.isAndroid) {
-      await flutterLocalNotificationsPlugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >()
-          ?.requestNotificationsPermission();
+      final android =
+          flutterLocalNotificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+      // Create the channel up front so notifications the system shows while
+      // the app is in the background (manifest default channel "camel_market")
+      // get high importance instead of falling back to "Miscellaneous".
+      await android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          _channelId,
+          "Camel Channel",
+          description: "Default channel for notifications",
+          importance: Importance.max,
+        ),
+      );
+      await android?.requestNotificationsPermission();
     }
   }
 
@@ -162,9 +175,12 @@ class NotificationService {
   void _listenFCM() {
     // Foreground
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print("FCM Message Received: ${jsonEncode(message.data)}");
+      log("FCM Message Received:${jsonEncode(message.data)}");
 
-      if (message.notification != null) {
+      // iOS already shows foreground notifications via
+      // setForegroundNotificationPresentationOptions; showing a local one
+      // there too would duplicate it. Android needs the local notification.
+      if (message.notification != null && Platform.isAndroid) {
         _showNotification(
           messageId: parseMessageId(message.messageId),
           title: message.notification!.title,
@@ -177,26 +193,23 @@ class NotificationService {
       }
     });
 
-    // Background / app opened via notification
-    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print("FCM Opened Message: ${jsonEncode(message.data)}");
+    // App in background, user tapped the notification
+    FirebaseMessaging.onMessageOpenedApp.listen(_openFromMessage);
 
-      if (message.notification != null) {
-        _showNotification(
-          messageId: parseMessageId(message.messageId),
-          title: message.notification!.title,
-          body: message.notification!.body,
-          payload: jsonEncode(message.data),
-        );
-      }
-      _onNotificationSelected(
-        NotificationResponse(
-          notificationResponseType:
-              NotificationResponseType.selectedNotification,
-          payload: jsonEncode(message.data),
-        ),
-      );
+    // App was terminated, user tapped the notification
+    FirebaseMessaging.instance.getInitialMessage().then((message) {
+      if (message != null) _openFromMessage(message);
     });
+  }
+
+  void _openFromMessage(RemoteMessage message) {
+    log("FCM Opened Message: ${jsonEncode(message.data)}");
+    _onNotificationSelected(
+      NotificationResponse(
+        notificationResponseType: NotificationResponseType.selectedNotification,
+        payload: jsonEncode(message.data),
+      ),
+    );
   }
 
   Future<void> _showNotification({
@@ -263,11 +276,13 @@ class NotificationService {
     log("Silent Notification: ${jsonEncode(data)}");
   }
 
-  // Optional: background handler
-  static Future<void> firebaseMessagingBackgroundHandler(
-    RemoteMessage message,
-  ) async {
-    await Firebase.initializeApp();
-    print("Background message received: ${message.messageId}");
-  }
+}
+
+/// Runs in a separate isolate when a message arrives while the app is in the
+/// background or terminated. Must be top-level and kept from tree-shaking.
+/// Messages with a `notification` payload are shown by the system itself.
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  log("Background message received: ${message.messageId}");
 }

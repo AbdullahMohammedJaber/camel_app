@@ -22,7 +22,11 @@ class ShopItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = shop.image?.toString().trim();
-    final title = shop.storeName?.toString().trim();
+    final fullName = shop.fullName?.trim();
+    final title =
+        (fullName != null && fullName.isNotEmpty)
+            ? fullName
+            : shop.storeName?.toString().trim();
 
     return GestureDetector(
       onTap: () {

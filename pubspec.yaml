@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.2+4
+version: 1.0.4+6
 
 environment:
   sdk: ^3.7.0
@@ -36,10 +36,18 @@ dependencies:
   # =========================
   # 🔥 Firebase & Backend
   # =========================
-  firebase_core: ^4.2.1
-  firebase_auth: ^6.0.3
+  # Firebase is pinned to one FlutterFire release (2026-05-14). Newer releases
+  # need Kotlin 2 (the project uses 1.9.24), and mixing releases breaks the
+  # Android/Dart build. Upgrade all four together, or none.
+  firebase_core: 4.9.0
+  # Must match firebase_core 4.9.0's native side: 7.1.0 decodes one more
+  # FirebaseOptions field (RangeError 0..13: 14) and Firebase never starts.
+  firebase_core_platform_interface: 7.0.1
+  firebase_auth: 6.5.1
 
-  firebase_messaging: ^16.1.1  # النسخة التي تقترحها Flutter
+  firebase_messaging: 16.2.2
+  # Remote Config drives the "update the app" dialog (lib/managment/app_update).
+  firebase_remote_config: 6.5.1
   # =========================
   # 🔐 Authentication
   # =========================

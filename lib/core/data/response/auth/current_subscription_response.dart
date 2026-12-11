@@ -32,6 +32,7 @@ class CurrentSubscriptionResponse {
 
 class CurrentSubscription {
   final int? subscriptionId;
+  final int? planId;
   final String? planName;
   final num? amount;
   final int? status;
@@ -42,6 +43,7 @@ class CurrentSubscription {
 
   const CurrentSubscription({
     this.subscriptionId,
+    this.planId,
     this.planName,
     this.amount,
     this.status,
@@ -54,6 +56,9 @@ class CurrentSubscription {
   factory CurrentSubscription.fromJson(Map<String, dynamic> json) {
     return CurrentSubscription(
       subscriptionId: _toInt(json['subscriptionId']),
+      planId: _toInt(
+        json['planId'] ?? json['subscriptionPlanId'] ?? json['plan_Id'],
+      ),
       planName: json['planName']?.toString(),
       amount: _toNum(json['amount']),
       status: _toInt(json['status']),

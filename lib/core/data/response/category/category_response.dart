@@ -92,6 +92,10 @@ class Category {
   int? remainingProducts;
   int? planId;
 
+  /// The category's icon (a full URL or an /img/ file name), shown inside the
+  /// circle in the category picker. Null when the server sends none.
+  String? image;
+
   Category({
     this.id,
     this.categoryName,
@@ -102,6 +106,7 @@ class Category {
     this.packageEndDate,
     this.remainingProducts,
     this.planId,
+    this.image,
   });
 
   factory Category.fromJson(Map<String, dynamic> json) => Category(
@@ -117,7 +122,21 @@ class Category {
             : DateTime.tryParse(json["packageEndDate"].toString()),
     remainingProducts: json["remainingProducts"],
     planId: json["planId"],
+    image: _readImage(json),
   );
+
+  /// The image key isn't fixed across the backend, so read the usual names.
+  static String? _readImage(Map<String, dynamic> json) {
+    const keys = [
+      'image', 'imageUrl', 'image_Url', 'imagePath', 'image_Path', 'icon',
+      'iconUrl', 'icon_Url', 'categoryImage', 'category_Image', 'img',
+    ];
+    for (final key in keys) {
+      final value = json[key]?.toString().trim() ?? '';
+      if (value.isNotEmpty && value != 'null') return value;
+    }
+    return null;
+  }
 
   Map<String, dynamic> toJson() => {
     "id": id,
@@ -129,5 +148,6 @@ class Category {
     "packageEndDate": packageEndDate?.toIso8601String(),
     "remainingProducts": remainingProducts,
     "planId": planId,
+    "image": image,
   };
 }

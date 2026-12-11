@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:camel_market/core/data/response/auth/current_subscription_response.dart';
+import 'package:camel_market/core/data/response/auth/my_packages_response.dart';
 import 'package:camel_market/core/data/response/auth/subscription_plan_response.dart';
 import 'package:camel_market/core/domain/repo/auth/auth_repo.dart';
 import 'package:camel_market/core/server/result.dart';
@@ -17,20 +18,33 @@ class AuthUseCase {
 
   Future<ApiResult<Map<String, dynamic>>> callsignup({
     required Map<String, dynamic> data,
-    Map<String, dynamic>? queryParameters,
-    Map<String, File>? files,
   }) async {
-    return await authRepoImpl.signup(
-      data: data,
-      queryParameters: queryParameters,
-      files: files,
-    );
+    return await authRepoImpl.signup(data: data);
   }
 
   Future<ApiResult<Map<String, dynamic>>> callUpdateVerificationFiles({
     required Map<String, File> files,
+    Map<String, dynamic>? fields,
   }) async {
-    return await authRepoImpl.updateVerificationFiles(files: files);
+    return await authRepoImpl.updateVerificationFiles(
+      files: files,
+      fields: fields,
+    );
+  }
+
+  Future<ApiResult<Map<String, dynamic>>> callGetMyVerificationData() async {
+    return await authRepoImpl.getMyVerificationData();
+  }
+
+  Future<ApiResult<Map<String, dynamic>>> callSubmitVerification({
+    required Map<String, dynamic> fields,
+    required Map<String, File> files,
+  }) async {
+    return await authRepoImpl.submitVerification(fields: fields, files: files);
+  }
+
+  Future<ApiResult<List<SubscriptionPlan>>> callGetMyPlans() async {
+    return await authRepoImpl.getMyPlans();
   }
 
   Future<ApiResult<Map<String, dynamic>>> calllogout({
@@ -67,8 +81,12 @@ class AuthUseCase {
 
   Future<ApiResult<Map<String, dynamic>>> callCreateSubscriptionPayment({
     required String couponCode,
+    dynamic subscriptionId,
   }) async {
-    return await authRepoImpl.createSubscriptionPayment(couponCode: couponCode);
+    return await authRepoImpl.createSubscriptionPayment(
+      couponCode: couponCode,
+      subscriptionId: subscriptionId,
+    );
   }
 
   Future<ApiResult<Map<String, dynamic>>> callCreateWalletTopupPayment({
@@ -97,6 +115,12 @@ class AuthUseCase {
       planId: planId,
       categoryId: categoryId,
     );
+  }
+
+  Future<ApiResult<MyPackagesResponse>> callGetMyPackages({
+    bool activeOnly = false,
+  }) async {
+    return await authRepoImpl.getMyPackages(activeOnly: activeOnly);
   }
 
   Future<ApiResult<Map<String, dynamic>>> callForgetPassword({

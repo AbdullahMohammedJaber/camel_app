@@ -13,11 +13,25 @@ import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
+import 'package:camel_market/util/permission_gate.dart';
 
 class AccountUpdateVerificationFilesScreen extends StatefulWidget {
   final String? rejectionReason;
 
-  const AccountUpdateVerificationFilesScreen({super.key, this.rejectionReason});
+  /// true (default): after a successful upload log out and open the
+  /// "under review" screen. false: keep the user logged in and close the form
+  /// (used when opened from inside the app, e.g. before adding an auction).
+  final bool logoutOnSuccess;
+
+  /// false: hide the rejection reason (first-time upload, nothing rejected).
+  final bool showRejectionReason;
+
+  const AccountUpdateVerificationFilesScreen({
+    super.key,
+    this.rejectionReason,
+    this.logoutOnSuccess = true,
+    this.showRejectionReason = true,
+  });
 
   @override
   State<AccountUpdateVerificationFilesScreen> createState() =>
@@ -69,6 +83,11 @@ class _AccountUpdateVerificationFilesScreenState
                 subtitle: AppStrings.captureImageNewBalkamyra,
                 onTap: () async {
                   Navigator.pop(context);
+                  final allowed = await PermissionGate.camera(
+                    context,
+                    message: AppStrings.cameraPermissionIdentityMessage,
+                  );
+                  if (!allowed) return;
                   await cubit.pickSignupIdentityImage(
                     type: type,
                     source: SignupImageSource.camera,
@@ -148,10 +167,12 @@ class _AccountUpdateVerificationFilesScreenState
                                 SignupIdentityImageType.personalWithIdentity,
                               ),
                         ),
-                        const SizedBox(height: 15),
-                        AccountRejectionReasonText(
-                          reason: widget.rejectionReason,
-                        ),
+                        if (widget.showRejectionReason) ...[
+                          const SizedBox(height: 15),
+                          AccountRejectionReasonText(
+                            reason: widget.rejectionReason,
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         CustomButton(
                           title:
@@ -164,7 +185,9 @@ class _AccountUpdateVerificationFilesScreenState
                               state.updateVerificationFilesStatus ==
                                       AuthStatus.loading
                                   ? null
-                                  : cubit.updateVerificationFiles,
+                                  : () => cubit.updateVerificationFiles(
+                                    logoutOnSuccess: widget.logoutOnSuccess,
+                                  ),
                         ),
                         SizedBox(height: hi * 0.06),
                       ],

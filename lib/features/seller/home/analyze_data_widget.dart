@@ -3,7 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/managment/seller/home/home_seller_cubit.dart';
 import 'package:camel_market/managment/seller/home/home_seller_state.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
@@ -108,43 +107,7 @@ class _AnalyzeDataWidgetState extends State<AnalyzeDataWidget> {
         }
 
         final data = state.dataSellerResponse!.data!;
-        final stats =
-            HelperAuth().getUser()?.data?.role.isAdvertiserRole == true
-                ? [
-                  _DashboardStatData(
-                    title: AppStrings.wallet,
-                    value: AppStrings.walletBalance(data.walletBalance ?? 0),
-                    icon: AppAssets.wallet,
-                    backgroundColor: const Color(0xffE7F3EE),
-                    iconColor: const Color(0xff2F855A),
-                    textColor: const Color(0xff2F855A),
-                  ),
-                  _DashboardStatData(
-                    title: AppStrings.myProducts,
-                    value: (data.productsCount ?? 0).toString(),
-                    icon: AppAssets.product,
-                    backgroundColor: const Color(0xffE5EDF4),
-                    iconColor: const Color(0xff2B6CB0),
-                    textColor: Colors.black,
-                  ),
-                  _DashboardStatData(
-                    title: AppStrings.alialanatActive,
-                    value: (data.activeAdsCount ?? 0).toString(),
-                    icon: AppAssets.add,
-                    backgroundColor: const Color(0xffF3EDE2),
-                    iconColor: const Color(0xffC8A33D),
-                    textColor: const Color(0xffC8A33D),
-                  ),
-                  _DashboardStatData(
-                    title: AppStrings.alialanatEnded,
-                    value: (data.expiredAdsCount ?? 0).toString(),
-                    icon: AppAssets.timer,
-                    backgroundColor: const Color(0xffF7E8E8),
-                    iconColor: const Color(0xffB94A48),
-                    textColor: const Color(0xffB94A48),
-                  ),
-                ]
-                : [
+        final stats = [
                   _DashboardStatData(
                     title: AppStrings.auctions,
                     value: (data.allAuctions ?? 0).toString(),

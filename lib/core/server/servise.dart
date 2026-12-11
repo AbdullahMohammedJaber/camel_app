@@ -10,6 +10,8 @@ class ApiService {
   static String login = "Auth/Login";
   static String signup = "Auth/Register";
   static String updateVerificationFiles = "Auth/UpdateVerificationFiles";
+  static String getMyVerificationData = "Auth/GetMyVerificationData";
+  static String submitVerification = "Auth/SubmitVerification";
   static String logout = "Auth/Logout";
   static String deleteMyAccount = "Auth/DeleteMyAccount";
   static String vOtp = "Auth/VerifyOtp";
@@ -24,6 +26,8 @@ class ApiService {
   static String checkPaymentStatusTester = "Payments/CheckPaymentStatusTester";
   static String getFeaturePlans = "FeaturePlansManagement/GetPlans";
   static String purchaseProductPackage = "ProductPackages/PurchasePackage";
+  static String getMyPackages = "ProductPackages/GetMyPackages";
+  static String getMyActivePackages = "ProductPackages/GetMyActivePackages";
   static String auctions = "Auctions/GetAuctions";
   static String auctionsDetails = "Auctions/GetById";
   static String placeBid = "Auctions/PlaceBid";
@@ -38,14 +42,12 @@ class ApiService {
   static String updateBusinessProfile = "Users/UpdateMyBusinessProfile";
   static String customerProfile = "Users/GetMyCustomerProfile";
   static String updateMyProfile = "Users/UpdateMyProfile";
-  static String advertiserProfile = "Users/GetMyAdvertiserProfile";
   static String myProduct = "Products/GetMyProducts";
   static String deleteProduct = "Products/Delete";
   static String detailsProduct = "Products/GetProductById";
   static String category = "Categories/GetAll";
   static String openingClosingCategories =
       "Categories/GetCategoriesOpeningClosing";
-  static String advertiserCategories = "Categories/GetAll";
   static String breeds = "Breeds/GetAll";
   static String conversation = "Chat/GetConversations";
   static String myAuction = "Auctions/GetMyAuctions";

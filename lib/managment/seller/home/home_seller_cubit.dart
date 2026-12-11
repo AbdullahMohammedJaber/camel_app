@@ -6,6 +6,7 @@ import 'package:camel_market/core/data/response/product/details_product_seller.d
 import 'package:camel_market/core/data/response/product/product_seller_response.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/managment/seller/home/home_seller_state.dart';
+import 'package:camel_market/managment/seller/product/filter_seller_product_cubit.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/util/message_flash.dart';
@@ -210,6 +211,8 @@ class HomeSellerCubit extends Cubit<HomeSellerState> {
     result.handle(
       onSuccess: (data) {
         showMessage(AppStrings.doneDeleteProduct, value: true);
+        // Also refresh the manage / "my products" list (sellers and customers).
+        context.read<ProductFilterSellerCubit>().fetchProducts(refresh: true);
         Navigator.pop(context);
         Navigator.pop(context);
 

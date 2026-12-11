@@ -14,6 +14,7 @@ import 'package:camel_market/managment/customer/live/live_customer_cubit.dart';
 import 'package:camel_market/managment/customer/live/live_customer_state.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
+import 'package:camel_market/util/guest_guard.dart';
 
 class LiveCustomerScreen extends StatelessWidget {
   final String id;
@@ -579,6 +580,12 @@ class _LiveCommentInputState extends State<LiveCommentInput> {
 
   Future<void> _submitComment() async {
     FocusScope.of(context).unfocus();
+    if (_controller.text.trim().isEmpty) return;
+
+    // Commenting needs a verified account (guests get the login prompt).
+    if (!await requireVerifiedAccount(context)) return;
+    if (!mounted) return;
+
     await context.read<LiveCommentsCubit>().sendComment();
   }
 

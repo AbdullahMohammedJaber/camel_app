@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:camel_market/core/server/account_not_verified_handler.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/features/auth/login.dart';
@@ -13,7 +14,7 @@ import 'package:http/http.dart' as http;
 import 'header.dart';
 
 class DioClient {
-  static const Duration _timeout = Duration(seconds: 50);
+  static const Duration _timeout = Duration(seconds: 10);
 
   final http.Client _client;
 
@@ -34,6 +35,7 @@ class DioClient {
     Map<String, File>? namedFiles,
     String fileFieldName = 'files',
     String? debugLogLabel,
+    Duration? timeout,
   }) async {
     final requestHeaders = _buildHeaders(headers, isMultipart: isMultipart);
     final uri = _buildUri(path, queryParameters);
@@ -65,6 +67,7 @@ requestRawData: ${_valueToDebugString(data)}
                 namedFiles: namedFiles,
                 fileFieldName: fileFieldName,
                 debugLogLabel: debugLogLabel,
+                timeout: timeout ?? _timeout,
               )
               : await _sendRequest(
                 uri: uri,
@@ -99,6 +102,12 @@ responseData: ${_valueToDebugString(responseData)}
       if (_dataStatusCode(responseData) == 405 && HelperAuth().getLogin()) {
         toRemoveAll(LoginScreen());
         showMessage(_dataMessage(responseData), value: false);
+      }
+
+      // 403 = ACCOUNT_NOT_VERIFIED: open the verification / request status
+      // screen. Skipped for guests so the login flow (403 = phone OTP) is kept.
+      if (response.statusCode == 403 && HelperAuth().getLogin()) {
+        AccountNotVerifiedHandler.open();
       }
 
       return ApiResult.failed(
@@ -174,6 +183,7 @@ error: $e
     Map<String, File>? namedFiles,
     required String fileFieldName,
     String? debugLogLabel,
+    Duration timeout = _timeout,
   }) async {
     final request = http.MultipartRequest(method.toUpperCase(), uri);
     request.headers.addAll(headers);
@@ -192,7 +202,7 @@ fields: ${request.fields}
 files: ${request.files.map((file) => '${file.field}: ${file.filename}').toList()}
 ====================================================''');
 
-    final streamedResponse = await _client.send(request).timeout(_timeout);
+    final streamedResponse = await _client.send(request).timeout(timeout);
     return http.Response.fromStream(streamedResponse);
   }
 

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:camel_market/core/data/data_source/auth/auth_data_source.dart';
 import 'package:camel_market/core/data/response/auth/current_subscription_response.dart';
+import 'package:camel_market/core/data/response/auth/my_packages_response.dart';
 import 'package:camel_market/core/data/response/auth/subscription_plan_response.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/util/storge/feature_plans_storage.dart';
@@ -14,12 +15,17 @@ abstract class AuthRepo {
   });
   Future<ApiResult<Map<String, dynamic>>> signup({
     required Map<String, dynamic> data,
-    Map<String, dynamic>? queryParameters,
-    Map<String, File>? files,
   });
   Future<ApiResult<Map<String, dynamic>>> updateVerificationFiles({
     required Map<String, File> files,
+    Map<String, dynamic>? fields,
   });
+  Future<ApiResult<Map<String, dynamic>>> getMyVerificationData();
+  Future<ApiResult<Map<String, dynamic>>> submitVerification({
+    required Map<String, dynamic> fields,
+    required Map<String, File> files,
+  });
+  Future<ApiResult<List<SubscriptionPlan>>> getMyPlans();
   Future<ApiResult<Map<String, dynamic>>> logout({
     required String refreshToken,
   });
@@ -33,6 +39,7 @@ abstract class AuthRepo {
   Future<ApiResult<CurrentSubscriptionResponse>> getCurrentSubscription();
   Future<ApiResult<Map<String, dynamic>>> createSubscriptionPayment({
     required String couponCode,
+    dynamic subscriptionId,
   });
   Future<ApiResult<Map<String, dynamic>>> createWalletTopupPayment({
     required num amount,
@@ -47,6 +54,7 @@ abstract class AuthRepo {
     required int planId,
     required int categoryId,
   });
+  Future<ApiResult<MyPackagesResponse>> getMyPackages({bool activeOnly});
   Future<ApiResult<Map<String, dynamic>>> forgetPassword({
     required String phone,
   });
@@ -86,14 +94,8 @@ class AuthRepoImpl extends AuthRepo {
   @override
   Future<ApiResult<Map<String, dynamic>>> signup({
     required Map<String, dynamic> data,
-    Map<String, dynamic>? queryParameters,
-    Map<String, File>? files,
   }) async {
-    final result = await authDataSourceImpl.signup(
-      data: data,
-      queryParameters: queryParameters,
-      files: files,
-    );
+    final result = await authDataSourceImpl.signup(data: data);
     if (result.isSuccess) {
       return ApiResult.success(
         result.data!,
@@ -114,10 +116,40 @@ class AuthRepoImpl extends AuthRepo {
   @override
   Future<ApiResult<Map<String, dynamic>>> updateVerificationFiles({
     required Map<String, File> files,
+    Map<String, dynamic>? fields,
   }) async {
     final result = await authDataSourceImpl.updateVerificationFiles(
       files: files,
+      fields: fields,
     );
+    if (result.isSuccess) {
+      final payload = result.data!;
+      if (payload['success'] == false) {
+        return ApiResult.failed(
+          message: payload['message'] ?? result.messageAsString,
+          statusCode: payload['statusCode'] ?? result.statusCode,
+          data: payload,
+        );
+      }
+      return ApiResult.success(
+        result.data!,
+        message: result.messageAsString,
+        statusCode: result.statusCode,
+      );
+    } else if (result.isNoInternet) {
+      return ApiResult.noInternet(message: AppStrings.noInternet);
+    } else {
+      return ApiResult.failed(
+        message: result.messageAsString,
+        statusCode: result.statusCode,
+        data: result.data,
+      );
+    }
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> getMyVerificationData() async {
+    final result = await authDataSourceImpl.getMyVerificationData();
     if (result.isSuccess) {
       return ApiResult.success(
         result.data!,
@@ -131,6 +163,63 @@ class AuthRepoImpl extends AuthRepo {
         message: result.messageAsString,
         statusCode: result.statusCode,
         data: result.data,
+      );
+    }
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> submitVerification({
+    required Map<String, dynamic> fields,
+    required Map<String, File> files,
+  }) async {
+    final result = await authDataSourceImpl.submitVerification(
+      fields: fields,
+      files: files,
+    );
+    if (result.isSuccess) {
+      final payload = result.data!;
+      if (payload['success'] == false) {
+        return ApiResult.failed(
+          message: payload['message'] ?? result.messageAsString,
+          statusCode: payload['statusCode'] ?? result.statusCode,
+          data: payload,
+        );
+      }
+      return ApiResult.success(
+        payload,
+        message: result.messageAsString,
+        statusCode: result.statusCode,
+      );
+    } else if (result.isNoInternet) {
+      return ApiResult.noInternet(message: AppStrings.noInternet);
+    } else {
+      return ApiResult.failed(
+        message: result.messageAsString,
+        statusCode: result.statusCode,
+        data: result.data,
+      );
+    }
+  }
+
+  /// Subscription/GetMyPlan → list of plans (accepts a list or a single plan).
+  @override
+  Future<ApiResult<List<SubscriptionPlan>>> getMyPlans() async {
+    final result = await authDataSourceImpl.getMyPlan();
+    if (result.isSuccess) {
+      final payload = result.data!;
+      if (payload['success'] == false) {
+        return ApiResult.failed(
+          message: payload['message'] ?? result.messageAsString,
+          statusCode: payload['statusCode'] ?? result.statusCode,
+        );
+      }
+      return ApiResult.success(SubscriptionPlan.listFromPayload(payload));
+    } else if (result.isNoInternet) {
+      return ApiResult.noInternet(message: AppStrings.noInternet);
+    } else {
+      return ApiResult.failed(
+        message: result.messageAsString,
+        statusCode: result.statusCode,
       );
     }
   }
@@ -284,9 +373,11 @@ class AuthRepoImpl extends AuthRepo {
   @override
   Future<ApiResult<Map<String, dynamic>>> createSubscriptionPayment({
     required String couponCode,
+    dynamic subscriptionId,
   }) async {
     final result = await authDataSourceImpl.createSubscriptionPayment(
       couponCode: couponCode,
+      subscriptionId: subscriptionId,
     );
     if (result.isSuccess) {
       return ApiResult.success(
@@ -403,6 +494,29 @@ class AuthRepoImpl extends AuthRepo {
         message: result.messageAsString,
         statusCode: result.statusCode,
         data: result.data,
+      );
+    }
+  }
+
+  @override
+  Future<ApiResult<MyPackagesResponse>> getMyPackages({
+    bool activeOnly = false,
+  }) async {
+    final result = await authDataSourceImpl.getMyPackages(
+      activeOnly: activeOnly,
+    );
+    if (result.isSuccess) {
+      return ApiResult.success(
+        MyPackagesResponse.fromJson(result.data ?? const {}),
+        message: result.messageAsString,
+        statusCode: result.statusCode,
+      );
+    } else if (result.isNoInternet) {
+      return ApiResult.noInternet(message: AppStrings.noInternet);
+    } else {
+      return ApiResult.failed(
+        message: result.messageAsString,
+        statusCode: result.statusCode,
       );
     }
   }

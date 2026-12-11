@@ -23,7 +23,15 @@ import 'package:camel_market/main.dart';
 class ManageProductScreen extends StatefulWidget {
   final int? initialCategoryId;
 
-  const ManageProductScreen({super.key, this.initialCategoryId});
+  /// True when pushed as a standalone page (e.g. a customer's "my products"
+  /// from the profile) instead of being a bottom-tab root.
+  final bool showBackButton;
+
+  const ManageProductScreen({
+    super.key,
+    this.initialCategoryId,
+    this.showBackButton = false,
+  });
 
   @override
   State<ManageProductScreen> createState() => _ManageProductScreenState();
@@ -81,7 +89,8 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
                 SizedBox(height: hi * 0.02),
                 headerTitleManage(
                   context,
-                  showBackButton: widget.initialCategoryId != null,
+                  showBackButton:
+                      widget.showBackButton || widget.initialCategoryId != null,
                 ),
                 SizedBox(height: hi * 0.02),
 

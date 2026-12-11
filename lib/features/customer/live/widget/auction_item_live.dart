@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:camel_market/core/data/response/live/all_live_response.dart';
 import 'package:camel_market/features/customer/live/live_customer_screen.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
+import 'package:camel_market/util/live_time_helper.dart';
 import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/main.dart';
@@ -32,14 +33,15 @@ class _AuctionItemLiveState extends State<AuctionItemLive> {
 
   void _startCountdown() {
     final startedAt = widget.auctionCustomer.startedAt;
+    final endTime =
+        widget.auctionCustomer.endsAt ??
+        startedAt?.add(kDefaultLiveDuration);
 
-    if (startedAt == null) {
+    if (endTime == null) {
       remaining = Duration.zero;
       isFinished = true;
       return;
     }
-
-    final endTime = startedAt.add(const Duration(hours: 1));
 
     void updateRemaining() {
       final diff = endTime.difference(DateTime.now());

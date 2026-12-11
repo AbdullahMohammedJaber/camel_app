@@ -9,6 +9,7 @@ enum SellerLiveStatus {
   ending,
   ended,
   error,
+  permissionDenied,
 }
 
 class SellerLiveState extends Equatable {
@@ -30,7 +31,11 @@ class SellerLiveState extends Equatable {
   final String? errorMessage;
   final String? successMessage;
   final dynamic id;
+
+  /// When the live must stop on its own.
+  final DateTime? endsAt;
   const SellerLiveState({
+    this.endsAt,
     this.status = SellerLiveStatus.initial,
     this.title = '',
     this.description = '',
@@ -62,10 +67,13 @@ class SellerLiveState extends Equatable {
     dynamic id,
     String? errorMessage,
     String? successMessage,
+    DateTime? endsAt,
     bool clearError = false,
     bool clearSuccess = false,
+    bool clearEndsAt = false,
   }) {
     return SellerLiveState(
+      endsAt: clearEndsAt ? null : (endsAt ?? this.endsAt),
       status: status ?? this.status,
       title: title ?? this.title,
       description: description ?? this.description,
@@ -107,5 +115,6 @@ class SellerLiveState extends Equatable {
     errorMessage,
     successMessage,
     id,
+    endsAt,
   ];
 }

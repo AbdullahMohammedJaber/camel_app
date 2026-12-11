@@ -1,3 +1,4 @@
+import 'package:camel_market/core/data/response/auth/current_subscription_response.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 
 class SubscriptionPlanResponse {
@@ -61,6 +62,47 @@ class SubscriptionPlan {
       currency: _firstString(json, ['currency', 'currencyCode']) ?? 'KWD',
       period: _firstString(json, ['period', 'duration', 'interval']),
     );
+  }
+
+  /// Plan shown on the payment screen for an existing (pending) subscription
+  /// returned by Subscription/GetCurrentSubscription.
+  factory SubscriptionPlan.fromCurrentSubscription(
+    CurrentSubscription current, {
+    SubscriptionPlan? fallback,
+  }) {
+    return SubscriptionPlan(
+      id: fallback?.id,
+      title:
+          current.planName?.isNotEmpty == true
+              ? current.planName!
+              : fallback?.title ?? AppStrings.planAlashtrak,
+      description: fallback?.description,
+      price: current.amount ?? fallback?.price,
+      currency: fallback?.currency ?? 'KWD',
+      period: fallback?.period,
+    );
+  }
+
+  /// Parses plans from a payload where `data` is a list, an object holding a
+  /// list (`plans` / `items`), or a single plan object.
+  static List<SubscriptionPlan> listFromPayload(Map<String, dynamic> payload) {
+    final data = payload['data'];
+    List<dynamic>? rawList;
+    if (data is List) {
+      rawList = data;
+    } else if (data is Map) {
+      final nested = data['plans'] ?? data['items'] ?? data['data'];
+      if (nested is List) {
+        rawList = nested;
+      } else {
+        return [SubscriptionPlan.fromJson(Map<String, dynamic>.from(data))];
+      }
+    }
+    if (rawList == null) return const [];
+    return rawList
+        .whereType<Map>()
+        .map((e) => SubscriptionPlan.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
   }
 
   String get priceText {

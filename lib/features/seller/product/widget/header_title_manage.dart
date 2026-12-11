@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:camel_market/core/server/account_verification_check.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
-import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/util/feature_plan_type.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/route.dart';
@@ -13,9 +14,6 @@ import 'package:camel_market/features/seller/product/root_form_product_screen.da
 import 'package:camel_market/util/constants/app_strings.dart';
 
 Widget headerTitleManage(BuildContext context, {bool showBackButton = false}) {
-  final role = HelperAuth().getUser()?.data?.role;
-  final isAdvertiser = role?.isAdvertiserRole ?? false;
-
   return Padding(
     padding: const EdgeInsets.symmetric(horizontal: 12),
     child: Row(
@@ -48,14 +46,7 @@ Widget headerTitleManage(BuildContext context, {bool showBackButton = false}) {
           ],
         ),
         GestureDetector(
-          onTap: () {
-            if (isAdvertiser) {
-              _openProductFormAfterFeaturePlansCheck(context);
-              return;
-            }
-
-            ToWithFade(context, ProductFormScreen.create());
-          },
+          onTap: () => _openProductFormAfterFeaturePlansCheck(context),
           child: Container(
             height: 40,
 
@@ -87,8 +78,18 @@ Widget headerTitleManage(BuildContext context, {bool showBackButton = false}) {
 Future<void> _openProductFormAfterFeaturePlansCheck(
   BuildContext context,
 ) async {
+  // Load the product-advertisement plans (saved to FeaturePlansStorage), then
+  // open the form; the plan is chosen on publish. Customers (buyers) must have
+  // a verified account first, like sellers creating an auction: the check opens
+  // the verification wizard, the payment or the status screen as needed.
+  final isCustomer = HelperAuth().getUser()?.data?.role.isCustomerRole ?? false;
   showBoatToast();
   try {
+    if (isCustomer && !await AccountVerificationCheck.ensureVerified()) {
+      // ensureVerified closes the loading itself when it returns false.
+      return;
+    }
+
     final result = await UserCaseState().authUserCase.callGetFeaturePlans(
       featureType: FeaturePlanType.productAdvertisement,
     );

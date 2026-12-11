@@ -10,7 +10,10 @@ import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/features/seller/wallet/wallet_screen.dart';
 import 'package:camel_market/features/seller/root/root_seller_screen.dart';
 import 'package:camel_market/managment/seller/home/home_seller_cubit.dart';
+import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/managment/seller/product/filter_seller_product_cubit.dart';
 import 'package:camel_market/managment/seller/product/product_state.dart';
+import 'package:camel_market/util/enum.dart' show UserRoleNameX;
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/route.dart';
@@ -133,8 +136,8 @@ class ProductFormCubit extends Cubit<ProductFormState> {
           value: true,
         );
         emit(state.copyWith(isSubmitting: false, actionSuccess: true));
+        _refreshProductLists(context);
         Navigator.pop(context);
-        context.read<HomeSellerCubit>().fetchMyProducts(refresh: true);
       },
       onFailed: (message, code) {
         showMessage(message, value: false);
@@ -177,7 +180,17 @@ class ProductFormCubit extends Cubit<ProductFormState> {
         showMessage(AppStrings.doneHfzChangesBnjah, value: true);
 
         emit(state.copyWith(isSubmitting: false, actionSuccess: true));
-        toRemoveAll(RootSellerScreen());
+        if (HelperAuth().getUser()?.data?.role.isCustomerRole ?? false) {
+          // Customers edit from "my products" → details → edit (not a seller
+          // root): close the form and the stale details page and return to
+          // the list instead of replacing the stack with the seller root.
+          _refreshProductLists(context);
+          final navigator = Navigator.of(context);
+          navigator.pop();
+          if (navigator.canPop()) navigator.pop();
+        } else {
+          toRemoveAll(RootSellerScreen());
+        }
       },
       onFailed: (message, code) {
         showMessage(message, value: false);
@@ -190,6 +203,12 @@ class ProductFormCubit extends Cubit<ProductFormState> {
         emit(state.copyWith(isSubmitting: false, actionSuccess: true));
       },
     );
+  }
+
+  /// Refreshes both "my products" lists (seller home + manage/my-products).
+  void _refreshProductLists(BuildContext context) {
+    context.read<HomeSellerCubit>().fetchMyProducts(refresh: true);
+    context.read<ProductFilterSellerCubit>().fetchProducts(refresh: true);
   }
 
   void resetActionState() {

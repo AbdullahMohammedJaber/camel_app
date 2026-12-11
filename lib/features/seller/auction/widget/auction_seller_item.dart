@@ -241,6 +241,8 @@ class _AuctionSellerItemState extends State<AuctionSellerItem> {
                                   text:
                                       showCountdown
                                           ? _formatRemainingTime(_remaining)
+                                          : _isTimerElapsed
+                                          ? AuctionServerStatus.ended.label
                                           : _status.label,
                                   fontSize: _remaining.inDays >= 1 ? 12 : 14,
                                   fontWeight: FontWeight.w700,

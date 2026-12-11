@@ -268,7 +268,12 @@ class _AuctionStatusTimeState extends State<AuctionStatusTime> {
                 ],
 
                 CustomText(
-                  text: showCountdown ? _format(_remaining) : _status.label,
+                  text:
+                      showCountdown
+                          ? _format(_remaining)
+                          : _isTimerElapsed
+                          ? AuctionServerStatus.ended.label
+                          : _status.label,
                   color: AppColors.secondary,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,

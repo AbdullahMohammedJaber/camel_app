@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/response/auction/details_auction_response.dart';
 import 'package:camel_market/main.dart';
+import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/util/guest_guard.dart';
 import 'package:camel_market/managment/customer/auction/auction_customer_cubit.dart';
 import 'package:camel_market/managment/customer/auction/auction_customer_state.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
@@ -44,7 +46,7 @@ class _ChatAuctionWidgetState extends State<ChatAuctionWidget> {
     super.dispose();
   }
 
-  void _submitBid(AuctionsCustomerState state) {
+  Future<void> _submitBid(AuctionsCustomerState state) async {
     if (!state.canPlaceBid) return;
 
     final raw = _bidController.text.trim();
@@ -52,6 +54,10 @@ class _ChatAuctionWidgetState extends State<ChatAuctionWidget> {
 
     final amount = double.tryParse(raw);
     if (amount == null) return;
+
+    // Bidding needs a verified account.
+    if (!await requireVerifiedAccount(context)) return;
+    if (!mounted) return;
 
     context.read<AuctionCustomerCubit>().placeBid(
       auctionId: widget.auctionId,
@@ -280,7 +286,28 @@ class _ChatAuctionWidgetState extends State<ChatAuctionWidget> {
                           },
                         ),
               ),
-              if (!shouldHideInput && !widget.isSeller) ...[
+              if (!widget.isSeller && !HelperAuth().getLogin()) ...[
+                SizedBox(height: hi * 0.02),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 45,
+                    child: ElevatedButton(
+                      onPressed: () => requireLogin(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                      ),
+                      child: const CustomText(
+                        text: AppStrings.loginLogin,
+                        color: AppColors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: hi * 0.02),
+              ] else if (!shouldHideInput && !widget.isSeller) ...[
                 SizedBox(height: hi * 0.02),
                 Container(
                   height: hi * 0.08,

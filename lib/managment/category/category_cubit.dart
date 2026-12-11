@@ -60,7 +60,11 @@ class CategoryCubit extends Cubit<CategoryState> {
 
     result.handle(
       onSuccess: (data) {
-        final items = data.data?.items ?? [];
+        // The API can return categories with a null/empty name (e.g. id 14
+        // from Categories/GetAll); they can't be shown or picked, so skip them.
+        final items = (data.data?.items ?? []).where(
+          (c) => (c.categoryName ?? '').trim().isNotEmpty,
+        );
 
         _categories.addAll(items);
 

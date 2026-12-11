@@ -16,10 +16,19 @@ class SubscriptionPaymentConfirmScreen extends StatefulWidget {
   final SubscriptionPlan plan;
   final bool logoutOnSuccess;
 
+  /// Reference returned by Auth/SubmitVerification (`data`), sent as
+  /// `subscriptionId` to Payments/CreateSubscriptionPayment.
+  final dynamic subscriptionId;
+
+  /// Called after the payment completes successfully.
+  final VoidCallback? onPaymentSuccess;
+
   const SubscriptionPaymentConfirmScreen({
     super.key,
     required this.plan,
     this.logoutOnSuccess = true,
+    this.subscriptionId,
+    this.onPaymentSuccess,
   });
 
   @override
@@ -52,6 +61,7 @@ class _SubscriptionPaymentConfirmScreenState
             SubscriptionPaymentWebViewScreen(
               paymentUrl: state.subscriptionPaymentUrl!,
               logoutOnSuccess: widget.logoutOnSuccess,
+              onPaymentSuccess: widget.onPaymentSuccess,
             ),
           );
         }
@@ -112,6 +122,7 @@ class _SubscriptionPaymentConfirmScreenState
     context.read<AuthCubit>().createSubscriptionPayment(
       couponCode: _couponController.text.trim(),
       logoutOnSuccess: widget.logoutOnSuccess,
+      subscriptionId: widget.subscriptionId,
     );
   }
 }

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:async';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +8,9 @@ import 'package:camel_market/core/data/response/live/all_live_response.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/features/seller/root/root_seller_screen.dart';
 import 'package:camel_market/features/seller/wallet/wallet_screen.dart';
+import 'package:camel_market/util/live_time_helper.dart';
 import 'package:camel_market/util/message_flash.dart';
+import 'package:camel_market/util/permission_gate.dart';
 import 'package:camel_market/util/route.dart';
 
 import 'live_seller_state.dart';
@@ -21,6 +23,30 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
 
   RtcEngine? _engine;
   RtcEngine? get engine => _engine;
+
+  /// Stops the live at [SellerLiveState.endsAt], whether or not the seller
+  /// taps "end".
+  Timer? _autoEndTimer;
+
+  void _scheduleAutoEnd() {
+    _autoEndTimer?.cancel();
+    _autoEndTimer = null;
+
+    final endsAt = state.endsAt;
+    if (endsAt == null) return;
+
+    final remaining = endsAt.difference(DateTime.now());
+    if (remaining <= Duration.zero) {
+      endLiveOnTimeout();
+      return;
+    }
+    _autoEndTimer = Timer(remaining, endLiveOnTimeout);
+  }
+
+  void _cancelAutoEnd() {
+    _autoEndTimer?.cancel();
+    _autoEndTimer = null;
+  }
 
   void onTitleChanged(String value) {
     emit(state.copyWith(title: value, clearError: true, clearSuccess: true));
@@ -36,8 +62,16 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     emit(state.copyWith(clearError: true, clearSuccess: true));
   }
 
-  Future<void> initPreview() async {
+  /// [interactive] is true only when the user just asked for the camera
+  /// (opening the live page or tapping "enable"). On app resume it is false,
+  /// so a refused permission is never re-prompted on its own.
+  Future<void> initPreview({bool interactive = true}) async {
     if (state.isPreviewReady || state.status == SellerLiveStatus.preparing) {
+      return;
+    }
+
+    const livePermissions = [Permission.camera, Permission.microphone];
+    if (!interactive && !await PermissionGate.isGranted(livePermissions)) {
       return;
     }
 
@@ -50,13 +84,12 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     );
 
     try {
-      final granted = await _requestPermissions();
+      final granted = await PermissionGate.liveVideo(null);
       if (!granted) {
         emit(
           state.copyWith(
-            status: SellerLiveStatus.error,
+            status: SellerLiveStatus.permissionDenied,
             isPreviewReady: false,
-            errorMessage: AppStrings.mustAlsmahBalkamyraWalmaykLardAlmaaynh,
           ),
         );
         return;
@@ -88,6 +121,7 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
                 clearError: true,
               ),
             );
+            _scheduleAutoEnd();
           },
           onLeaveChannel: (RtcConnection connection, RtcStats stats) {
             emit(
@@ -147,42 +181,6 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
         ),
       );
     }
-  }
-
-  Future<bool> _requestPermissions() async {
-    if (Platform.isAndroid || Platform.isIOS) {
-      final cameraStatus = await Permission.camera.status;
-      final microphoneStatus = await Permission.microphone.status;
-
-      final permissionsToRequest = <Permission>[
-        if (!cameraStatus.isGranted) Permission.camera,
-        if (!microphoneStatus.isGranted) Permission.microphone,
-      ];
-
-      if (permissionsToRequest.isNotEmpty) {
-        await permissionsToRequest.request();
-      }
-
-      final currentCameraStatus = await Permission.camera.status;
-      final currentMicrophoneStatus = await Permission.microphone.status;
-
-      final isGranted =
-          currentCameraStatus.isGranted && currentMicrophoneStatus.isGranted;
-
-      if (!isGranted &&
-          Platform.isIOS &&
-          (_needsSettings(currentCameraStatus) ||
-              _needsSettings(currentMicrophoneStatus))) {
-        await openAppSettings();
-      }
-
-      return isGranted;
-    }
-    return true;
-  }
-
-  bool _needsSettings(PermissionStatus status) {
-    return status.isPermanentlyDenied || status.isRestricted;
   }
 
   Future<void> toggleCamera() async {
@@ -276,6 +274,7 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
   Future<void> startLive(
     BuildContext context, {
     required int featurePlanId,
+    Duration duration = kDefaultLiveDuration,
   }) async {
     if (!state.isPreviewReady || _engine == null) {
       emit(
@@ -327,6 +326,9 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
         onSuccess: (startData) async {
           final String channelName = startData['data']['channel_Name'];
           final int id = startData['data']['live_Id'];
+          final DateTime endsAt =
+              parseLiveEndTime(startData['data']) ??
+              DateTime.now().add(duration);
           final tokenResult = await UserCaseState().liveSellerUserCase.getToken(
             channleName: channelName,
           );
@@ -356,6 +358,7 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
                   clearError: true,
                   clearSuccess: true,
                   id: id,
+                  endsAt: endsAt,
                 ),
               );
               await _engine!.joinChannel(
@@ -427,6 +430,8 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
         channelName: channelName,
         liveId: live.id?.toString(),
         id: live.id,
+        endsAt: live.endsAt ?? live.startedAt?.add(kDefaultLiveDuration),
+        clearEndsAt: live.endsAt == null && live.startedAt == null,
         clearError: true,
         clearSuccess: true,
       ),
@@ -440,7 +445,10 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
           emit(
             state.copyWith(
               status: SellerLiveStatus.error,
-              errorMessage: AppStrings.fshlInInitializingPreviewCamera,
+              errorMessage:
+                  state.status == SellerLiveStatus.permissionDenied
+                      ? AppStrings.livePermissionNeeded
+                      : AppStrings.fshlInInitializingPreviewCamera,
               clearSuccess: true,
             ),
           );
@@ -534,7 +542,49 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     }
   }
 
+  /// Called when the live's time is up: tells the server, drops the stream
+  /// and returns the seller home. Viewers see the host go offline and leave.
+  Future<void> endLiveOnTimeout() async {
+    _cancelAutoEnd();
+    if (isClosed ||
+        state.status == SellerLiveStatus.ending ||
+        state.status == SellerLiveStatus.ended) {
+      return;
+    }
+
+    emit(
+      state.copyWith(
+        status: SellerLiveStatus.ending,
+        clearError: true,
+        clearSuccess: true,
+      ),
+    );
+
+    // Stop broadcasting first so the stream ends on time even if the
+    // request below is slow or fails (the server may have ended it already).
+    await disposeAgora();
+
+    try {
+      await UserCaseState().liveSellerUserCase.endLive(id: state.id);
+    } catch (_) {}
+
+    if (isClosed) return;
+    emit(
+      state.copyWith(
+        status: SellerLiveStatus.ended,
+        isJoined: false,
+        isPreviewReady: false,
+        clearEndsAt: true,
+        clearError: true,
+      ),
+    );
+
+    showMessage(AppStrings.liveTimeEnded, value: true);
+    toRemoveAll(RootSellerScreen());
+  }
+
   Future<void> endLive() async {
+    _cancelAutoEnd();
     emit(
       state.copyWith(
         status: SellerLiveStatus.ending,
@@ -583,6 +633,7 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
 
   Future<void> leaveLiveStoppedByReports() async {
     if (state.status == SellerLiveStatus.ending) return;
+    _cancelAutoEnd();
 
     emit(
       state.copyWith(
@@ -622,6 +673,7 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
 
   @override
   Future<void> close() async {
+    _cancelAutoEnd();
     await disposeAgora();
     return super.close();
   }

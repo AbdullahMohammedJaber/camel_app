@@ -11,10 +11,14 @@ class ProductBreedSection extends StatefulWidget {
   final String selectedBreed;
   final ValueChanged<Breeds> onBreedSelected;
 
+  /// Shows only the selected breed, without allowing a change.
+  final bool readOnly;
+
   const ProductBreedSection({
     super.key,
     required this.selectedBreed,
     required this.onBreedSelected,
+    this.readOnly = false,
   });
 
   @override
@@ -34,7 +38,7 @@ class _ProductBreedSectionState extends State<ProductBreedSection> {
     _scrollController = ScrollController();
     _scrollController.addListener(_onScroll);
 
-    cubit.fetchBreeds(refresh: true);
+    if (!widget.readOnly) cubit.fetchBreeds(refresh: true);
   }
 
   void _onScroll() {
@@ -62,68 +66,90 @@ class _ProductBreedSectionState extends State<ProductBreedSection> {
         const SectionTitle(AppStrings.breed),
         const SizedBox(height: 14),
 
-        BlocBuilder<CategoryCubit, CategoryState>(
-          builder: (context, state) {
-            final breeds = state.breeds;
+        if (widget.readOnly)
+          if (widget.selectedBreed.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: border, width: 1.4),
+              ),
+              child: Text(
+                widget.selectedBreed,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF7F7F7F),
+                ),
+              ),
+            )
+          else
+            const Text('-', style: TextStyle(color: Color(0xFF7F7F7F)))
+        else
+          BlocBuilder<CategoryCubit, CategoryState>(
+            builder: (context, state) {
+              final breeds = state.breeds;
 
-            if (state.breedStatus == RequestStatus.loading && breeds.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
-            }
+              if (state.breedStatus == RequestStatus.loading &&
+                  breeds.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-            return Wrap(
-              spacing: 10,
-              runSpacing: 12,
-              children: [
-                ...breeds.map((breed) {
-                  final selected = breed.breedName == widget.selectedBreed;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 12,
+                children: [
+                  ...breeds.map((breed) {
+                    final selected = breed.breedName == widget.selectedBreed;
 
-                  return GestureDetector(
-                    onTap: () {
-                      widget.onBreedSelected(breed);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
-                        color:
-                            selected ? const Color(0xFFFAF7F2) : Colors.white,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: selected ? gold : border,
-                          width: 1.4,
+                    return GestureDetector(
+                      onTap: () {
+                        widget.onBreedSelected(breed);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color:
+                              selected ? const Color(0xFFFAF7F2) : Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: selected ? gold : border,
+                            width: 1.4,
+                          ),
+                        ),
+                        child: Text(
+                          breed.breedName!,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? gold : textColor,
+                          ),
                         ),
                       ),
-                      child: Text(
-                        breed.breedName!,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                          color: selected ? gold : textColor,
+                    );
+                  }),
+
+                  // ================= LOADING MORE =================
+                  if (state.breedHasMore)
+                    const Padding(
+                      padding: EdgeInsets.all(10),
+                      child: Center(
+                        child: SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         ),
                       ),
                     ),
-                  );
-                }),
-
-                // ================= LOADING MORE =================
-                if (state.breedHasMore)
-                  const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Center(
-                      child: SizedBox(
-                        height: 18,
-                        width: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }

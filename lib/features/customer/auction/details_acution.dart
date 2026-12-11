@@ -45,11 +45,14 @@ class _AuctionDetailScreenState extends State<AuctionDetailScreen> {
 
     final cubit = context.read<AuctionCustomerCubit>();
     cubit.fetchAuctionDetails(widget.id);
-    cubit.joinAuction(
-      auctionId: _auctionId,
-      hubBaseUrl: ApiService.url,
-      accessToken: HelperAuth().getUser()!.data!.accessToken,
-    );
+    // Guests see the details and bid history; the live bidding room needs an account.
+    if (HelperAuth().getLogin()) {
+      cubit.joinAuction(
+        auctionId: _auctionId,
+        hubBaseUrl: ApiService.url,
+        accessToken: HelperAuth().getUser()?.data?.accessToken,
+      );
+    }
 
     _scrollController.addListener(() {
       final collapsed = _scrollController.offset > hi * 0.35;

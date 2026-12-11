@@ -84,8 +84,10 @@ class AuctionFormCubit extends Cubit<AuctionFormState> {
         emit(state.copyWith(isSubmitting: false, actionSuccess: true));
       },
       onFailed: (message, code) {
-        showMessage(message, value: false);
         emit(state.copyWith(isSubmitting: false, actionSuccess: true));
+        // 403 (ACCOUNT_NOT_VERIFIED) is handled globally in DioClient.
+        if (code == 403) return;
+        showMessage(message, value: false);
         if (code == 407 || message.contains(AppStrings.balanceNotKafy)) {
           ToWithFade(context, const WalletScreen());
         }

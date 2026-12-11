@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:camel_market/features/auth/subscription_payment_webview_screen.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/managment/customer/wallet/wallet_cubit.dart';
 import 'package:camel_market/managment/customer/wallet/wallet_state.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
+import 'package:camel_market/util/route.dart';
+import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 
 class WalletScreen extends StatefulWidget {
@@ -28,7 +32,26 @@ class _WalletScreenState extends State<WalletScreen> {
     return Scaffold(
       appBar: AppBar(toolbarHeight: 0),
       body: SafeArea(
-        child: BlocBuilder<WalletCubit, WalletState>(
+        child: BlocConsumer<WalletCubit, WalletState>(
+          listenWhen:
+              (previous, current) =>
+                  previous.topupPaymentUrl != current.topupPaymentUrl &&
+                  current.topupPaymentUrl != null,
+          listener: (context, state) {
+            final paymentUrl = state.topupPaymentUrl;
+            if (paymentUrl == null) return;
+
+            final cubit = context.read<WalletCubit>();
+            cubit.clearTopupPaymentUrl();
+            ToWithFade(
+              context,
+              SubscriptionPaymentWebViewScreen(
+                paymentUrl: paymentUrl,
+                logoutOnSuccess: false,
+                onPaymentSuccess: cubit.completeWalletTopupSuccess,
+              ),
+            );
+          },
           builder: (context, state) {
             return RefreshIndicator(
               color: AppColors.primary,
@@ -48,11 +71,34 @@ class _WalletScreenState extends State<WalletScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: _WalletBalanceCard(state: state),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 12),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: const _AdminTopupNotice(),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            color: AppColors.textSecondary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: CustomText(
+                              text: AppStrings.pointValueNote,
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w400,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    // TODO: قسم شحن المحفظة مخفي مؤقتًا
+                    // const SizedBox(height: 28),
+                    // Padding(
+                    //   padding: const EdgeInsets.symmetric(horizontal: 24),
+                    //   child: _ChargeSection(state: state),
+                    // ),
                   ],
                 ),
               ),
@@ -150,34 +196,109 @@ class _WalletBalanceCard extends StatelessWidget {
   }
 }
 
-class _AdminTopupNotice extends StatelessWidget {
-  const _AdminTopupNotice();
+// ignore: unused_element
+class _ChargeSection extends StatefulWidget {
+  final WalletState state;
+
+  const _ChargeSection({required this.state});
+
+  @override
+  State<_ChargeSection> createState() => _ChargeSectionState();
+}
+
+class _ChargeSectionState extends State<_ChargeSection> {
+  late final TextEditingController _amountController;
+
+  @override
+  void initState() {
+    super.initState();
+    _amountController = TextEditingController(text: widget.state.chargeAmount);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChargeSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state.chargeAmount != widget.state.chargeAmount &&
+        _amountController.text != widget.state.chargeAmount) {
+      _amountController.value = TextEditingValue(
+        text: widget.state.chargeAmount,
+        selection: TextSelection.collapsed(
+          offset: widget.state.chargeAmount.length,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.info_outline, color: AppColors.primary, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: CustomText(
-              text: AppStrings.walletTopupByAdmin,
-              color: AppColors.primary,
+    final cubit = context.read<WalletCubit>();
+    final state = widget.state;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CustomText(
+          text: AppStrings.chargeBalance,
+          color: AppColors.black,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
+        const SizedBox(height: 10),
+        CustomText(
+          text: AppStrings.enterChargeAmount,
+          color: AppColors.textPrimary,
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+        ),
+        const SizedBox(height: 10),
+        TextFormField(
+          controller: _amountController,
+          textAlign: TextAlign.right,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          ],
+          onChanged: cubit.updateChargeAmount,
+          decoration: InputDecoration(
+            hintText: AppStrings.amountValue,
+            hintStyle: const TextStyle(
+              color: AppColors.textSecondary,
               fontSize: 13,
-              fontWeight: FontWeight.w500,
-              overflow: TextOverflow.visible,
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 14,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.primary),
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 22),
+        Center(
+          child: CustomButton(
+            title: state.isTopupLoading ? true : AppStrings.continueChargePoints,
+            sizeTitle: 16,
+            radius: 8,
+            colorButton: AppColors.primary,
+            onTap: () {
+              FocusScope.of(context).unfocus();
+              cubit.createWalletTopupPayment();
+            },
+          ),
+        ),
+      ],
     );
   }
 }

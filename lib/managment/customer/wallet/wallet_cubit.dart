@@ -42,11 +42,8 @@ class WalletCubit extends Cubit<WalletState> {
     emit(state.copyWith(chargeAmount: value, clearTopupPaymentUrl: true));
   }
 
-  void selectPaymentMethod(WalletPaymentMethod method) {
-    emit(state.copyWith(selectedPaymentMethod: method));
-  }
-
   Future<void> createWalletTopupPayment() async {
+    if (state.isTopupLoading) return;
     final amount = double.tryParse(state.chargeAmount);
     if (amount == null || amount <= 0) {
       showMessage(AppStrings.alrjaAdkhalValueBalanceWantedCharge, value: false);
@@ -71,7 +68,6 @@ class WalletCubit extends Cubit<WalletState> {
           _checkPaymentStatusTester(data);
           return;
         }
-
         emit(
           state.copyWith(isTopupLoading: false, topupPaymentUrl: paymentUrl),
         );
@@ -139,7 +135,6 @@ class WalletCubit extends Cubit<WalletState> {
         return text;
       }
     }
-
     return null;
   }
 

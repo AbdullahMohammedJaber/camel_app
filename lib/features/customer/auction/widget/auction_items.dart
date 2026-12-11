@@ -5,11 +5,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/core/data/response/auction/auction_customer_response.dart';
-import 'package:camel_market/features/auth/login.dart';
-import 'package:camel_market/features/auth/widget/dialog_auth.dart';
 import 'package:camel_market/features/customer/auction/details_acution.dart';
 import 'package:camel_market/main.dart';
-import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/util/auction_status_helper.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
@@ -145,6 +142,8 @@ class _AuctionItemState extends State<AuctionItem> {
                   text:
                       isCountdownVisible
                           ? formatDuration(remaining)
+                          : isTimerElapsed
+                          ? AuctionServerStatus.ended.label
                           : _status.label,
                   fontSize: remaining.inDays > 0 ? 12 : 14,
                   fontWeight: FontWeight.w700,
@@ -178,18 +177,7 @@ class _AuctionItemState extends State<AuctionItem> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        if (HelperAuth().getLogin()) {
-          _openAuctionDetails();
-        } else {
-          showLoginRequiredDialog(
-            context: context,
-            onLogin: () {
-              toRemoveAll(LoginScreen());
-            },
-          );
-        }
-      },
+      onTap: _openAuctionDetails,
       child: Container(
         width: widget.width ?? wi * 0.7,
         height: hi * 0.52,

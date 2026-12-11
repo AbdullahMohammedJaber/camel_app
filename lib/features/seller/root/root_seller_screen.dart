@@ -3,11 +3,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/managment/root/root_cubit.dart';
 import 'package:camel_market/main.dart';
-import 'package:camel_market/util/enum.dart';
 
 class RootSellerScreen extends StatefulWidget {
   const RootSellerScreen({super.key});
@@ -44,10 +42,6 @@ class _RootSellerScreenState extends State<RootSellerScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 ...List.generate(cubit.iconsSeller.length, (index) {
-                  if (cubit.iconsSeller[index].id == 2 &&
-                      HelperAuth().getUser()!.data!.role.isAdvertiserRole) {
-                    return SizedBox();
-                  }
                   return GestureDetector(
                     onTap: () {
                       cubit.onClickBottomIconSeller(

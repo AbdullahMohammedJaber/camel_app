@@ -20,6 +20,7 @@ import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/error_screen.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
+import 'package:camel_market/util/guest_guard.dart';
 
 class DetailsShopScreen extends StatefulWidget {
   final String userId;
@@ -135,7 +136,7 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                   HeaderShopImage(
                     coverImage: shop.coverImage,
                     logoImage: shop.logo ?? shop.image,
-                    storeName: shop.storeName ?? shop.fullName,
+                    storeName: shop.displayName,
                   ),
 
                   SizedBox(height: hi * 0.02),
@@ -147,16 +148,19 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                         AppAssets.report,
                         "",
                         const Color(0xFF3A2F23),
-                        onTap:
-                            () => _showReportBottomSheet(
-                              sellerId: shop.userId ?? widget.userId,
-                            ),
+                        onTap: () {
+                          if (!requireLogin(context)) return;
+                          _showReportBottomSheet(
+                            sellerId: shop.userId ?? widget.userId,
+                          );
+                        },
                       ),
 
                       const SizedBox(width: 8),
                       _button(
                         AppAssets.chat,
                         onTap: () {
+                          if (!requireLogin(context)) return;
                           Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -164,10 +168,9 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                                   (_) => ChatScreen(
                                     sellerId: shop.userId,
                                     entryType: ChatEntryType.fromProduct,
-                                    sellerName:
-                                        shop.storeName ?? shop.fullName ?? "",
+                                    sellerName: shop.displayName ?? "",
                                     sellerPhone: _cleanPhone(
-                                      shop.phone ?? shop.whatsappNumber,
+                                      shop.displayPhone ?? shop.whatsappNumber,
                                     ),
                                   ),
                             ),
@@ -184,8 +187,8 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                   dataStore(
                     location: shop.storeAddress,
                     city: shop.storeCity,
-                    name: shop.storeName,
-                    phone: shop.phone,
+                    name: shop.displayName,
+                    phone: shop.displayPhone,
                     whatsapp: shop.whatsappNumber,
                     description: shop.description,
                   ),

@@ -17,6 +17,7 @@ import 'package:camel_market/util/feature_plan_type.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/storge/feature_plans_storage.dart';
+import 'package:camel_market/util/permission_gate.dart';
 
 class AuctionFormView extends StatefulWidget {
   const AuctionFormView({super.key});
@@ -101,8 +102,13 @@ class _AuctionFormViewState extends State<AuctionFormView> {
                 icon: Icons.photo_camera_outlined,
                 title: AppStrings.camera,
                 subtitle: AppStrings.captureImage2,
-                onTap: () {
+                onTap: () async {
                   Navigator.pop(context);
+                  final allowed = await PermissionGate.camera(
+                    context,
+                    message: AppStrings.cameraPermissionAdMessage,
+                  );
+                  if (!allowed) return;
                   cubit.selectCamera();
                 },
               ),

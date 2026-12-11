@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 
-/// Keeps only the local 8-digit Kuwaiti number: digits only, no country code
-/// and never starting with 0.
+/// Keeps a Kuwaiti local number as 8 digits with no leading zero or
+/// country code, even when pasted as 00965… / 965….
 class KuwaitPhoneInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(

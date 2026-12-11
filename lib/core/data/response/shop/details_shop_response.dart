@@ -213,6 +213,18 @@ class ShopDetailsData {
     "walletBalance": walletBalance,
   };
 
+  /// The backend sometimes puts the owner's phone number in storeName, so a
+  /// phone-like storeName is never shown as the name.
+  bool get _storeNameIsPhone =>
+      storeName != null && RegExp(r'^\+?[\d\s-]{6,}$').hasMatch(storeName!);
+
+  /// Name to show for the store: fullName first, then a real storeName.
+  String? get displayName =>
+      fullName ?? (_storeNameIsPhone ? null : storeName);
+
+  /// Phone to show: phoneNumber first, then a phone-like storeName.
+  String? get displayPhone => phone ?? (_storeNameIsPhone ? storeName : null);
+
   static DateTime? _parseServerDate(dynamic rawDate) {
     if (rawDate == null) return null;
 
@@ -237,7 +249,9 @@ class ShopDetailsData {
 
   static String? _value(dynamic value) {
     final text = value?.toString().trim();
-    if (text == null || text.isEmpty) return null;
+    if (text == null || text.isEmpty || text.toLowerCase() == 'null') {
+      return null;
+    }
     return text;
   }
 }

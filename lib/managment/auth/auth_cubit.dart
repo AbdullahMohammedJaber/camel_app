@@ -1,15 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/request/auth/signup_request.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:camel_market/core/data/response/auth/user_response.dart';
+import 'package:camel_market/core/server/account_verification_check.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/features/auth/account_rejected_screen.dart';
-import 'package:camel_market/features/auth/account_update_verification_files_screen.dart';
-import 'package:camel_market/features/auth/close_account.dart';
 import 'package:camel_market/features/auth/login.dart';
 import 'package:camel_market/features/auth/v_otp.dart';
 import 'package:camel_market/features/customer/root/root_customer_screen.dart';
@@ -132,7 +130,8 @@ class AuthCubit extends Cubit<AuthState> {
             ),
           );
           showMessage(message, value: false);
-          if (code == 401) {
+          if (code == 403) {
+            // 403: يجب تأكيد رقم الهاتف أولاً
             resendCodeOtp(phone: phone, goLogin: true);
           } else if (code == 402) {
             // _cacheUserFromFailedLogin(result.data);
@@ -177,42 +176,16 @@ class AuthCubit extends Cubit<AuthState> {
       return;
     }
 
-    if (user.isVerificationNeedModification) {
-      ToWithFade(
-        NavigationService.navigatorKey.currentContext!,
-        AccountUpdateVerificationFilesScreen(
-          rejectionReason: user.verificationRejectionReason,
-        ),
-      );
-      return;
+    showMessage(AppStrings.doneLoginLoginBnjah, value: true);
+    if (user.role.isCustomerRole) {
+      toRemoveAll(RootCustomerScreen());
+    } else {
+      toRemoveAll(RootSellerScreen());
     }
-
-    if (user.isVerificationPending) {
-      ToWithFade(
-        NavigationService.navigatorKey.currentContext!,
-        CloseAccountScreen(),
-      );
-      return;
-    }
-
-    if (user.isVerificationActive) {
-      showMessage(AppStrings.doneLoginLoginBnjah, value: true);
-      if (user.role.isCustomerRole) {
-        toRemoveAll(RootCustomerScreen());
-      } else {
-        toRemoveAll(RootSellerScreen());
-      }
-      updateFcmToken();
-      return;
-    }
-
-    ToWithFade(
-      NavigationService.navigatorKey.currentContext!,
-      CloseAccountScreen(),
-    );
+    updateFcmToken();
   }
 
-  Future<void> updateVerificationFiles() async {
+  Future<void> updateVerificationFiles({bool logoutOnSuccess = true}) async {
     if (!state.hasRequiredSignupImages) {
       const message = AppStrings.alrjaIrfaqImagesIdAlmtlwbh;
       showMessage(message, value: false);
@@ -254,8 +227,25 @@ class AuthCubit extends Cubit<AuthState> {
             errorMessage: null,
           ),
         );
-        HelperAuth().logoutUser();
-        _openLoginBackedScreen(const CloseAccountScreen());
+        // Files submitted → request is now pending review.
+        final stored = HelperAuth().getUser();
+        if (stored?.data != null) {
+          stored!.data!
+            ..verificationStatus = UserVerificationStatus.pending.value
+            ..isverify = false;
+          HelperAuth().setUser(stored);
+        }
+        if (!logoutOnSuccess) {
+          NavigationService.navigatorKey.currentState?.maybePop();
+          return;
+        }
+        // Opened from the splash / 403 handler: no "under review" screen,
+        // the user goes back into the app.
+        if (stored?.data?.role.isCustomerRole ?? true) {
+          toRemoveAll(RootCustomerScreen());
+        } else {
+          toRemoveAll(RootSellerScreen());
+        }
       },
       onFailed: (message, code) {
         emit(
@@ -278,44 +268,16 @@ class AuthCubit extends Cubit<AuthState> {
     );
   }
 
-  void _openLoginBackedScreen(Widget screen) {
-    final navigator = NavigationService.navigatorKey.currentState;
-    if (navigator == null) return;
-
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => LoginScreen()),
-      (_) => false,
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      NavigationService.navigatorKey.currentState?.push(
-        MaterialPageRoute(builder: (_) => screen),
-      );
-    });
-  }
-
   Future<void> signupFunction({
     required String phone,
     required String password,
     required String name,
   }) async {
-    if (!state.hasRequiredSignupImages) {
-      const message = AppStrings.alrjaIrfaqImagesIdAlmtlwbh;
-      showMessage(message, value: false);
-      emit(
-        state.copyWith(registerStatus: AuthStatus.error, errorMessage: message),
-      );
-      return;
-    }
-
-    final accountType = state.selectedSignupAccountType;
     final request = SignupRequestModel(
       fullName: name,
       phoneNumber: phone,
       password: password,
-      roleName: accountType.roleName,
-      frontIdentityImage: state.frontIdentityImage!,
-      backIdentityImage: state.backIdentityImage!,
-      selfieWithIdentityImage: state.personalIdentityImage!,
+      roleName: state.selectedSignupAccountType.roleName,
     );
 
     emit(
@@ -323,9 +285,7 @@ class AuthCubit extends Cubit<AuthState> {
     );
 
     final result = await UserCaseState().authUserCase.callsignup(
-      data: const {},
-      queryParameters: request.toQueryParameters(),
-      files: request.toFiles(),
+      data: request.toJson(),
     );
 
     result.handle(
@@ -395,7 +355,11 @@ class AuthCubit extends Cubit<AuthState> {
 
       result.handle(
         onSuccess: (data) {
-          final message = result.messageAsString;
+          // The success text comes in the response's "data" key
+          // (message is null); fall back to "message" if data is empty.
+          final dataText = data['data']?.toString().trim() ?? '';
+          final message =
+              dataText.isNotEmpty ? dataText : result.messageAsString;
           if (message.isNotEmpty) showMessage(message, value: true);
           HelperAuth().logoutUser();
           toRemoveAll(LoginScreen());
@@ -648,6 +612,7 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> createSubscriptionPayment({
     required String couponCode,
     bool logoutOnSuccess = true,
+    dynamic subscriptionId,
   }) async {
     emit(
       state.copyWith(
@@ -658,12 +623,18 @@ class AuthCubit extends Cubit<AuthState> {
     );
 
     final result = await UserCaseState().authUserCase
-        .callCreateSubscriptionPayment(couponCode: couponCode);
+        .callCreateSubscriptionPayment(
+          couponCode: couponCode,
+          subscriptionId: subscriptionId,
+        );
     result.handle(
       onSuccess: (data) {
         final paymentUrl = _extractPaymentUrl(data);
         if (paymentUrl == null) {
-          _checkPaymentStatusTester(data, logoutOnSuccess: logoutOnSuccess);
+          _onVerifiedWithoutPayment(
+            result.messageAsString,
+            logoutOnSuccess: logoutOnSuccess,
+          );
           return;
         }
 
@@ -727,71 +698,55 @@ class AuthCubit extends Cubit<AuthState> {
     return null;
   }
 
-  Future<void> _checkPaymentStatusTester(
-    Map<String, dynamic> payload, {
+  /// Payments/CreateSubscriptionPayment succeeded without a payment url:
+  /// nothing is left to pay (the fee was covered by the wallet points, if
+  /// any). No webview is opened. The verification state is read again from
+  /// Auth/GetMyVerificationData (and saved to the stored user) instead of
+  /// being assumed, so the message matches what the server says.
+  Future<void> _onVerifiedWithoutPayment(
+    String serverMessage, {
     required bool logoutOnSuccess,
   }) async {
-    final paymentId = _extractPaymentId(payload);
-    if (paymentId == null) {
-      const message = AppStrings.failedAlhswlOnRabtPayment;
-      emit(
-        state.copyWith(
-          subscriptionPaymentStatus: AuthStatus.error,
-          errorMessage: message,
-        ),
-      );
-      showMessage(message, value: false);
+    // Signup flow: the user is logged out right after, nothing to sync.
+    final verification =
+        logoutOnSuccess
+            ? null
+            : await AccountVerificationCheck.refreshStoredVerification();
+    if (isClosed) return;
+
+    emit(
+      state.copyWith(
+        subscriptionPaymentStatus: AuthStatus.success,
+        subscriptionPaymentUrl: null,
+      ),
+    );
+
+    final String message;
+    if (verification?.isActive ?? false) {
+      message =
+          serverMessage.isNotEmpty
+              ? serverMessage
+              : AppStrings.accountVerifiedSuccessfully;
+    } else if (verification != null) {
+      // Paid, but the server still has the request under review.
+      message = AppStrings.verificationSubmitted;
+    } else {
+      // State could not be read: the next protected action checks it again.
+      message =
+          serverMessage.isNotEmpty
+              ? serverMessage
+              : AppStrings.verificationSubmitted;
+    }
+    showMessage(message, value: true);
+
+    if (logoutOnSuccess) {
+      HelperAuth().logoutUser();
+      toRemoveAll(LoginScreen());
       return;
     }
-
-    final result = await UserCaseState().authUserCase
-        .callCheckPaymentStatusTester(paymentId: paymentId);
-    result.handle(
-      onSuccess: (data) {
-        final message = result.messageAsString;
-        if (message.isNotEmpty) showMessage(message, value: true);
-        emit(
-          state.copyWith(
-            subscriptionPaymentStatus: AuthStatus.success,
-            subscriptionPaymentUrl: null,
-          ),
-        );
-        if (logoutOnSuccess) {
-          HelperAuth().logoutUser();
-          toRemoveAll(LoginScreen());
-          return;
-        }
-        NavigationService.navigatorKey.currentState?.popUntil(
-          (route) => route.isFirst,
-        );
-      },
-      onFailed: (message, code) {
-        emit(
-          state.copyWith(
-            subscriptionPaymentStatus: AuthStatus.error,
-            errorMessage: message,
-          ),
-        );
-        showMessage(message, value: false);
-      },
-      onNoInternet: () {
-        emit(
-          state.copyWith(
-            subscriptionPaymentStatus: AuthStatus.error,
-            errorMessage: AppStrings.noInternet,
-          ),
-        );
-        showMessage(AppStrings.noInternet, value: false);
-      },
+    NavigationService.navigatorKey.currentState?.popUntil(
+      (route) => route.isFirst,
     );
-  }
-
-  dynamic _extractPaymentId(Map<String, dynamic> payload) {
-    final data = payload['data'];
-    if (data is Map<String, dynamic>) {
-      return data['paymentId'] ?? data['id'];
-    }
-    return payload['paymentId'] ?? payload['id'];
   }
 
   void _cacheUserFromFailedLogin(Map<String, dynamic>? data) {

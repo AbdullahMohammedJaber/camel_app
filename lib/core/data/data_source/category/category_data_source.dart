@@ -4,9 +4,6 @@ import 'package:camel_market/core/server/servise.dart';
 
 abstract class CategoryDataSource {
   Future<ApiResult<Map<String, dynamic>>> getCategory({required int page});
-  Future<ApiResult<Map<String, dynamic>>> getAdvertiserCategories({
-    required int page,
-  });
   Future<ApiResult<Map<String, dynamic>>> getOpeningClosingCategories({
     required bool hasActivePackage,
     required int page,
@@ -19,17 +16,6 @@ class CategoryDataSourceImpl extends CategoryDataSource {
   CategoryDataSourceImpl(this.dioClient);
   @override
   Future<ApiResult<Map<String, dynamic>>> getCategory({
-    required int page,
-  }) async {
-    return await dioClient.request(
-      path: ApiService.category,
-      method: 'GET',
-      queryParameters: {'PageNumber': page, 'IsActive': true},
-    );
-  }
-
-  @override
-  Future<ApiResult<Map<String, dynamic>>> getAdvertiserCategories({
     required int page,
   }) async {
     return await dioClient.request(

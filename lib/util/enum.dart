@@ -2,13 +2,12 @@
 
 enum ProductFormMode { create, edit }
 
-enum UserRole { Admin, Customer, StoreOwner, StableOwner, Advertiser }
+enum UserRole { Admin, Customer, StoreOwner, StableOwner }
 
 extension UserRoleNameX on String? {
   bool get isCustomerRole => this == UserRole.Customer.name;
   bool get isStoreOwnerRole => this == UserRole.StoreOwner.name;
   bool get isStableOwnerRole => this == UserRole.StableOwner.name;
-  bool get isAdvertiserRole => this == UserRole.Advertiser.name;
 }
 
 enum RequestStatus { initial, loading, success, failure }

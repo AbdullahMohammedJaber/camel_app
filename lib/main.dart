@@ -1,13 +1,15 @@
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:bot_toast/bot_toast.dart';
-import 'package:camel_market/firebase_options.dart';
-import 'package:camel_market/util/fcm/fcm.dart';
 import 'package:device_preview/device_preview.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
+import 'package:camel_market/firebase_options.dart';
+import 'package:camel_market/managment/app_update/app_update.dart';
+import 'package:camel_market/util/fcm/fcm.dart';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,7 +22,6 @@ import 'package:camel_market/managment/auth/auth_cubit.dart';
 import 'package:camel_market/managment/category/category_cubit.dart';
 import 'package:camel_market/managment/conversation/chat_cubit.dart';
 import 'package:camel_market/managment/conversation/chat_hub_service.dart';
-import 'package:camel_market/managment/seller/categories/advertiser_categories_cubit.dart';
 import 'package:camel_market/managment/seller/home/home_seller_cubit.dart';
 import 'package:camel_market/managment/notification/notification_cubit.dart';
 import 'package:camel_market/managment/customer/product/filter_customer_product_cubit.dart';
@@ -31,6 +32,7 @@ import 'package:camel_market/managment/seller/product/filter_seller_product_cubi
 import 'package:camel_market/managment/customer/shop/shop_customer_cubit.dart';
 import 'package:camel_market/util/NavigatorObserver/Navigator_observe.dart';
 import 'package:camel_market/managment/root/root_cubit.dart';
+
 import 'util/constants/app_strings.dart';
 import 'util/theme/app_theme.dart';
 import 'features/splash/splash_page.dart';
@@ -46,13 +48,18 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = MyHttpOverrides();
 
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  bool firebaseReady = false;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    firebaseReady = true;
+  } catch (e) {
+    // debugPrint, not log(): log() never reaches logcat / the device console.
+    debugPrint('Firebase init failed: $e');
+  }
 
-    await NotificationService().init();
-
-    FirebaseMessaging.onBackgroundMessage(
-      NotificationService.firebaseMessagingBackgroundHandler,
-   );
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   await GetStorage.init();
@@ -62,9 +69,18 @@ void main() async {
       builder: (context) {
         return MyApp();
       },
-      enabled: !kReleaseMode ,
+      enabled: !kReleaseMode,
     ),
   );
+
+  // Not awaited: the permission prompt must not block the first frame.
+  if (firebaseReady) {
+    NotificationService().init().catchError((e) {
+      log('Notification init failed: $e');
+    });
+    // Not awaited either: the dialog appears whenever Remote Config answers.
+    AppUpdate.init();
+  }
 }
 
 class MyApp extends StatefulWidget {
@@ -97,7 +113,6 @@ class _MyAppState extends State<MyApp> {
         BlocProvider(create: (_) => NotificationsCubit()),
         BlocProvider(create: (_) => CategoryCubit()),
         BlocProvider(create: (_) => HomeSellerCubit()),
-        BlocProvider(create: (_) => AdvertiserCategoriesCubit()),
         BlocProvider(create: (_) => ProductFilterSellerCubit()),
         BlocProvider(create: (_) => ProductFilterCustomerCubit()),
         BlocProvider<ChatCubit>(create: (_) => ChatCubit(ChatHubService())),

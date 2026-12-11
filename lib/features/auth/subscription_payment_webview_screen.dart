@@ -51,7 +51,17 @@ class _SubscriptionPaymentWebViewScreenState
                 _handlePaymentUrl(url);
               },
               onPageFinished: _handlePaymentUrl,
-              onWebResourceError: (_) {
+              onWebResourceError: (error) {
+                debugPrint(
+                  'Payment WebView error: ${error.errorCode} '
+                  '${error.errorType} mainFrame=${error.isForMainFrame} '
+                  '${error.url} ${error.description}',
+                );
+                // Failures of sub-resources (trackers, ads, images) on the
+                // gateway page must not hide a page that loaded fine.
+                if (error.isForMainFrame == false) return;
+                // Navigation cancelled by a redirect (iOS -999, Android -3).
+                if (error.errorCode == -999 || error.errorCode == -3) return;
                 if (!mounted) return;
                 setState(() => _hasError = true);
               },

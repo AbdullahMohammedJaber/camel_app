@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:camel_market/features/seller/home/analyze_data_widget.dart';
-import 'package:camel_market/features/seller/profile/widgets/advertiser_profile.dart';
+import 'package:camel_market/features/seller/profile/widgets/seller_profile_components.dart';
 import 'package:camel_market/features/seller/profile/widgets/stable_owner_profile.dart';
 import 'package:camel_market/features/seller/profile/widgets/store_owner_profile.dart';
 import 'package:camel_market/managment/auth/helper.dart';
@@ -19,31 +18,21 @@ class SellerProfileByRole extends StatelessWidget {
     return BlocBuilder<HomeSellerCubit, HomeSellerState>(
       builder: (context, state) {
         if (state.dataSellerRequestStatus == RequestStatus.loading) {
-          return const DashboardStatCardShimmer();
+          return const ProfileCardSkeleton(rows: 4);
         }
 
         if (state.dataSellerRequestStatus == RequestStatus.failure) {
           return AppErrorWidget(
             title: state.error ?? AppStrings.error_try,
-            onRetry: () {
-              context.read<HomeSellerCubit>().detailsSeller();
-            },
+            onRetry: () => context.read<HomeSellerCubit>().detailsSeller(),
           );
         }
 
         final data = state.dataSellerResponse?.data;
         if (data == null) return const SizedBox.shrink();
 
-        if (HelperAuth().getUser()!.data!.role.isStableOwnerRole) {
-          return StableOwnerProfile(data: data);
-        }
-
-        if (HelperAuth().getUser()!.data!.role.isAdvertiserRole) {
-          return AdvertiserProfile(data: data);
-        } else if (HelperAuth().getUser()!.data!.role.isStoreOwnerRole) {
-          return StoreOwnerProfile(data: data);
-        }
-
+        final role = HelperAuth().getUser()?.data?.role;
+        if (role.isStableOwnerRole) return StableOwnerProfile(data: data);
         return StoreOwnerProfile(data: data);
       },
     );

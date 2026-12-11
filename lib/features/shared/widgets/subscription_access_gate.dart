@@ -22,6 +22,9 @@ class SubscriptionAccessGate extends StatefulWidget {
   State<SubscriptionAccessGate> createState() => _SubscriptionAccessGateState();
 }
 
+// TODO: أعد تفعيل فحص الاشتراك بجعل القيمة true
+const bool _subscriptionCheckEnabled = false;
+
 class _SubscriptionAccessGateState extends State<SubscriptionAccessGate> {
   late Future<_SubscriptionAccessCheck> _accessCheckFuture;
   bool _openingSubscriptionFlow = false;
@@ -35,7 +38,7 @@ class _SubscriptionAccessGateState extends State<SubscriptionAccessGate> {
 
   Future<_SubscriptionAccessCheck> _checkSubscriptionAccess() async {
     final role = HelperAuth().getUser()?.data?.role;
-    if (!_requiresSubscriptionCheck(role)) {
+    if (!_subscriptionCheckEnabled || !_requiresSubscriptionCheck(role)) {
       return const _SubscriptionAccessCheck.allowed();
     }
 
@@ -68,8 +71,7 @@ class _SubscriptionAccessGateState extends State<SubscriptionAccessGate> {
   bool _requiresSubscriptionCheck(String? role) {
     return role.isCustomerRole ||
         role.isStoreOwnerRole ||
-        role.isStableOwnerRole ||
-        role.isAdvertiserRole;
+        role.isStableOwnerRole;
   }
 
   bool _shouldOpenSubscriptionFlow(int? statusCode, String message) {

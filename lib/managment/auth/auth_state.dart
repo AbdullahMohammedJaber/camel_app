@@ -15,14 +15,16 @@ enum SignupImageSource { camera, gallery }
 enum SignupAccountType {
   customer(AppStrings.amyl, UserRole.Customer, 'Customer'),
   storeOwner(AppStrings.ownerMtjr, UserRole.StoreOwner, 'StoreOwner'),
-  stableOwner(AppStrings.ownerIstbl, UserRole.StableOwner, 'StableOwner'),
-  advertiser(AppStrings.maln, UserRole.Advertiser, 'Advertiser');
+  stableOwner(AppStrings.ownerIstbl, UserRole.StableOwner, 'StableOwner');
 
   final String title;
   final UserRole role;
   final String roleName;
 
   const SignupAccountType(this.title, this.role, this.roleName);
+
+  /// Customers sign up without identity images.
+  bool get requiresIdentityImages => this != SignupAccountType.customer;
 }
 
 class AuthState extends Equatable {

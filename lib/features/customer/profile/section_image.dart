@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/features/customer/profile/edit_customer_profile_screen.dart';
+import 'package:camel_market/features/customer/profile/profile_menue_item.dart';
 import 'package:camel_market/managment/customer/profile/customer_profile_cubit.dart';
 import 'package:camel_market/managment/customer/profile/customer_profile_state.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
+import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/util/route.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
-import 'package:camel_market/util/constants/app_strings.dart';
 
+/// Customer profile header: avatar, name, phone and an explicit edit button.
 class SectionImage extends StatelessWidget {
   const SectionImage({super.key});
 
@@ -19,14 +20,22 @@ class SectionImage extends StatelessWidget {
     return BlocBuilder<CustomerProfileCubit, CustomerProfileState>(
       builder: (context, state) {
         if (state.profileStatus == RequestStatus.loading) {
-          return const _SectionImageLoading();
+          return const _HeaderLoading();
         }
 
         final data = state.profileResponse?.data;
-        final name = _value(data?.fullName) ?? '';
-        final imageUrl = _profileImageUrl(data?.profileImage);
-
-        return _CustomerProfileHeader(name: name, imageUrl: imageUrl);
+        return _CustomerProfileHeader(
+          name: _value(data?.fullName) ?? '',
+          phone: _value(data?.phoneNumber),
+          imageUrl: _profileImageUrl(data?.profileImage),
+          onEdit:
+              data == null
+                  ? null
+                  : () => ToWithFade(
+                    context,
+                    EditCustomerProfileScreen(data: data),
+                  ),
+        );
       },
     );
   }
@@ -47,136 +56,75 @@ class SectionImage extends StatelessWidget {
   }
 }
 
+double _avatarSizeFor(double width) => (width * 0.24).clamp(84.0, 110.0);
+
 class _CustomerProfileHeader extends StatelessWidget {
   final String name;
+  final String? phone;
   final String? imageUrl;
+  final VoidCallback? onEdit;
 
-  const _CustomerProfileHeader({required this.name, required this.imageUrl});
+  const _CustomerProfileHeader({
+    required this.name,
+    required this.phone,
+    required this.imageUrl,
+    required this.onEdit,
+  });
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final availableWidth =
-            constraints.maxWidth.isFinite ? constraints.maxWidth : screenWidth;
-        final horizontalMargin = availableWidth < 360 ? 12.0 : 16.0;
-        final avatarSize = (availableWidth * 0.26).clamp(78.0, 112.0);
-        final cardHeight = (avatarSize * 2).clamp(96.0, 124.0);
-        final topSpace = avatarSize * 0.1;
-        final sectionHeight = topSpace + avatarSize + (cardHeight * 0.70);
-        final editButtonSize = (avatarSize * 0.3).clamp(28.0, 34.0);
+        final width = constraints.maxWidth;
+        final avatarSize = _avatarSizeFor(width);
+        final compact = width < 360;
 
         return Container(
-          margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
-          height: sectionHeight,
           width: double.infinity,
-          color: Colors.transparent,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
+          padding: EdgeInsets.fromLTRB(16, 24, 16, compact ? 16 : 20),
+          decoration: profileCardDecoration,
+          child: Column(
             children: [
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: cardHeight,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    color: Colors.transparent,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: 14,
-                      end: 14,
-                      top: avatarSize * 0.34,
-                      bottom: (cardHeight * 0.12).clamp(8.0, 12.0),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Flexible(
-                              child: CustomText(
-                                text: AppStrings.helloValue(name),
-                                fontSize: availableWidth < 360 ? 15 : 18,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.black,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            GestureDetector(
-                              onTap: () {
-                                final data =
-                                    context
-                                        .read<CustomerProfileCubit>()
-                                        .state
-                                        .profileResponse
-                                        ?.data;
-                                if (data == null) return;
-                                ToWithFade(
-                                  context,
-                                  EditCustomerProfileScreen(data: data),
-                                );
-                              },
-                              child: SizedBox(
-                                height: editButtonSize,
-                                width: editButtonSize,
-                                child: Center(
-                                  child: SvgPicture.asset(
-                                    AppAssets.edit,
-                                    width: editButtonSize * 0.58,
-                                    height: editButtonSize * 0.58,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+              _Avatar(size: avatarSize, imageUrl: imageUrl, onTap: onEdit),
+              const SizedBox(height: 14),
+              CustomText(
+                text: name.isEmpty ? AppStrings.helloValue('') : name,
+                fontSize: compact ? 17 : 19,
+                fontWeight: FontWeight.w700,
+                color: AppColors.black,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (phone != null) ...[
+                const SizedBox(height: 4),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: CustomText(
+                    text: phone!,
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ),
-              Positioned(
-                top: topSpace,
-                child: GestureDetector(
-                  onTap: () {},
-                  child: Container(
-                    width: avatarSize,
-                    height: avatarSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 8,
-                          spreadRadius: 2,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child:
-                          imageUrl == null
-                              ? _ProfilePlaceholder(size: avatarSize)
-                              : Image.network(
-                                imageUrl!,
-                                fit: BoxFit.cover,
-                                errorBuilder:
-                                    (context, error, stackTrace) =>
-                                        _ProfilePlaceholder(size: avatarSize),
-                              ),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                width: compact ? double.infinity : 220,
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const CustomText(
+                    text: AppStrings.editProfile,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.border),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                 ),
@@ -185,6 +133,78 @@ class _CustomerProfileHeader extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  final double size;
+  final String? imageUrl;
+  final VoidCallback? onTap;
+
+  const _Avatar({required this.size, required this.imageUrl, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeSize = (size * 0.3).clamp(26.0, 32.0);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: Colors.white, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.10),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: ClipOval(
+                child:
+                    imageUrl == null
+                        ? _ProfilePlaceholder(size: size)
+                        : Image.network(
+                          imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder:
+                              (_, __, ___) => _ProfilePlaceholder(size: size),
+                        ),
+              ),
+            ),
+            if (onTap != null)
+              PositionedDirectional(
+                bottom: 0,
+                end: 0,
+                child: Container(
+                  width: badgeSize,
+                  height: badgeSize,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: Icon(
+                    Icons.camera_alt_rounded,
+                    size: badgeSize * 0.5,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -203,66 +223,32 @@ class _ProfilePlaceholder extends StatelessWidget {
   }
 }
 
-class _SectionImageLoading extends StatelessWidget {
-  const _SectionImageLoading();
+class _HeaderLoading extends StatelessWidget {
+  const _HeaderLoading();
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final availableWidth =
-            constraints.maxWidth.isFinite ? constraints.maxWidth : screenWidth;
-        final horizontalMargin = availableWidth < 360 ? 12.0 : 16.0;
-        final avatarSize = (availableWidth * 0.26).clamp(78.0, 112.0);
-        final cardHeight = (avatarSize * 2).clamp(96.0, 124.0);
-        final topSpace = avatarSize * 0.1;
-        final sectionHeight = topSpace + avatarSize + (cardHeight * 0.70);
+        final avatarSize = _avatarSizeFor(constraints.maxWidth);
 
         return Container(
-          margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
-          height: sectionHeight,
           width: double.infinity,
-          color: Colors.transparent,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 20),
+          decoration: profileCardDecoration,
+          child: Column(
             children: [
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  height: cardHeight,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    color: Colors.transparent,
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.only(top: avatarSize * 0.42),
-                    child: const Center(
-                      child: SizedBox(
-                        width: 150,
-                        height: 18,
-                        child: _LoadingBox(),
-                      ),
-                    ),
-                  ),
-                ),
+              SizedBox(
+                width: avatarSize,
+                height: avatarSize,
+                child: const ClipOval(child: _LoadingBox()),
               ),
-              Positioned(
-                top: topSpace,
-                child: Container(
-                  width: avatarSize,
-                  height: avatarSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.white,
-                    border: Border.all(color: AppColors.white, width: 3),
-                  ),
-                  child: const ClipOval(child: _LoadingBox()),
-                ),
-              ),
+              const SizedBox(height: 14),
+              const SizedBox(width: 150, height: 18, child: _LoadingBox()),
+              const SizedBox(height: 8),
+              const SizedBox(width: 100, height: 14, child: _LoadingBox()),
+              const SizedBox(height: 16),
+              const SizedBox(width: 220, height: 44, child: _LoadingBox()),
             ],
           ),
         );

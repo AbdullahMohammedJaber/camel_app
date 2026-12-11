@@ -1,13 +1,12 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:camel_market/core/server/account_verification_check.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/features/seller/live/my_lives_screen.dart';
 import 'package:camel_market/features/seller/live/root_live_seller.dart';
-import 'package:camel_market/managment/root/root_cubit.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/enum.dart';
@@ -96,10 +95,16 @@ class QuickActionsSection extends StatelessWidget {
   Future<void> _openAfterFeaturePlansCheck(
     BuildContext context,
     Widget screen,
-    int featureType,
-  ) async {
+    int featureType, {
+    bool requireVerifiedAccount = false,
+  }) async {
     showBoatToast();
     try {
+      if (requireVerifiedAccount &&
+          !await AccountVerificationCheck.ensureVerified()) {
+        return;
+      }
+
       final result = await UserCaseState().authUserCase.callGetFeaturePlans(
         featureType: featureType,
       );
@@ -126,45 +131,31 @@ class QuickActionsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = HelperAuth().getUser()!.data!.role;
-    final isAdvertiser = role.isAdvertiserRole;
     final canManageLives = role.isStoreOwnerRole || role.isStableOwnerRole;
     final actions = [
       QuickActionModel(
         title: AppStrings.addProduct,
         icon: AppAssets.add,
         onTap: () {
-          if (isAdvertiser) {
-            _openAfterFeaturePlansCheck(
-              context,
-              ProductFormScreen.create(),
-              FeaturePlanType.productAdvertisement,
-            );
-            return;
-          }
-
-          ToWithFade(context, ProductFormScreen.create());
+          _openAfterFeaturePlansCheck(
+            context,
+            ProductFormScreen.create(),
+            FeaturePlanType.productAdvertisement,
+          );
         },
       ),
-      if (isAdvertiser)
-        QuickActionModel(
-          title: AppStrings.manageMyProducts,
-          icon: AppAssets.product,
-          onTap: () {
-            context.read<RootCubit>().onClickBottomIconSeller(1);
-          },
-        ),
-      if (!isAdvertiser)
-        QuickActionModel(
-          title: AppStrings.liveLive,
-          icon: AppAssets.live,
-          onTap: () {
-            _openAfterFeaturePlansCheck(
-              context,
-              SellerLiveFlowPage(),
-              FeaturePlanType.liveStream,
-            );
-          },
-        ),
+      QuickActionModel(
+        title: AppStrings.liveLive,
+        icon: AppAssets.live,
+        onTap: () {
+          _openAfterFeaturePlansCheck(
+            context,
+            SellerLiveFlowPage(),
+            FeaturePlanType.liveStream,
+            requireVerifiedAccount: true,
+          );
+        },
+      ),
       if (canManageLives)
         QuickActionModel(
           title: 'بثوثي المباشرة',
@@ -173,18 +164,18 @@ class QuickActionsSection extends StatelessWidget {
             ToWithFade(context, const MyLivesScreen());
           },
         ),
-      if (!isAdvertiser)
-        QuickActionModel(
-          title: AppStrings.inshaMzad,
-          icon: AppAssets.auction,
-          onTap: () {
-            _openAfterFeaturePlansCheck(
-              context,
-              AuctionFormScreen(),
-              FeaturePlanType.auction,
-            );
-          },
-        ),
+      QuickActionModel(
+        title: AppStrings.inshaMzad,
+        icon: AppAssets.auction,
+        onTap: () {
+          _openAfterFeaturePlansCheck(
+            context,
+            AuctionFormScreen(),
+            FeaturePlanType.auction,
+            requireVerifiedAccount: true,
+          );
+        },
+      ),
     ];
 
     return Padding(

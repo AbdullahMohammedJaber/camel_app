@@ -16,6 +16,7 @@ import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
+import 'package:camel_market/util/permission_gate.dart';
 
 class EditStoreOwnerProfileScreen extends StatefulWidget {
   final Data data;
@@ -263,6 +264,13 @@ class _EditStoreOwnerProfileScreenState
     _ProfileImageTarget target,
     ImageSource source,
   ) async {
+    if (source == ImageSource.camera) {
+      final allowed = await PermissionGate.camera(
+        context,
+        message: AppStrings.cameraPermissionProfileMessage,
+      );
+      if (!allowed) return;
+    }
     final picked = await _picker.pickImage(source: source);
     if (picked == null) return;
 

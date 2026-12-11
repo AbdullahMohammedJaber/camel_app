@@ -10,10 +10,14 @@ abstract class AuthDataSource {
   });
   Future<ApiResult<Map<String, dynamic>>> signup({
     required Map<String, dynamic> data,
-    Map<String, dynamic>? queryParameters,
-    Map<String, File>? files,
   });
   Future<ApiResult<Map<String, dynamic>>> updateVerificationFiles({
+    required Map<String, File> files,
+    Map<String, dynamic>? fields,
+  });
+  Future<ApiResult<Map<String, dynamic>>> getMyVerificationData();
+  Future<ApiResult<Map<String, dynamic>>> submitVerification({
+    required Map<String, dynamic> fields,
     required Map<String, File> files,
   });
   Future<ApiResult<Map<String, dynamic>>> logout({
@@ -29,6 +33,7 @@ abstract class AuthDataSource {
   Future<ApiResult<Map<String, dynamic>>> getCurrentSubscription();
   Future<ApiResult<Map<String, dynamic>>> createSubscriptionPayment({
     required String couponCode,
+    dynamic subscriptionId,
   });
   Future<ApiResult<Map<String, dynamic>>> createWalletTopupPayment({
     required num amount,
@@ -43,6 +48,7 @@ abstract class AuthDataSource {
     required int planId,
     required int categoryId,
   });
+  Future<ApiResult<Map<String, dynamic>>> getMyPackages({bool activeOnly});
   Future<ApiResult<Map<String, dynamic>>> forgetPassword({
     required String phone,
   });
@@ -70,29 +76,57 @@ class AuthDataSourceImpl extends AuthDataSource {
   @override
   Future<ApiResult<Map<String, dynamic>>> signup({
     required Map<String, dynamic> data,
-    Map<String, dynamic>? queryParameters,
-    Map<String, File>? files,
   }) async {
+    // JSON body: { fullName, phoneNumber, password, roleName }.
     return await dioClient.request(
       path: ApiService.signup,
       method: 'POST',
       data: data,
-      queryParameters: queryParameters,
-      isMultipart: files != null && files.isNotEmpty,
-      namedFiles: files,
     );
   }
 
   @override
   Future<ApiResult<Map<String, dynamic>>> updateVerificationFiles({
     required Map<String, File> files,
+    Map<String, dynamic>? fields,
   }) async {
+    // multipart/form-data: PlanId, CompanyName (text) + the changed files
+    // (FrontIdentityImage, BackIdentityImage, SelfieWithIdentityImage,
+    // CommercialLicense, ArticlesOfAssociation, BeneficialOwnersDocument).
+    final hasFields = fields != null && fields.isNotEmpty;
     return await dioClient.request(
       path: ApiService.updateVerificationFiles,
       method: 'POST',
-      data: const {},
-      isMultipart: files.isNotEmpty,
+      data: fields ?? const {},
+      isMultipart: files.isNotEmpty || hasFields,
       namedFiles: files,
+      timeout: const Duration(seconds: 120),
+    );
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> getMyVerificationData() async {
+    return await dioClient.request(
+      path: ApiService.getMyVerificationData,
+      method: 'GET',
+    );
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> submitVerification({
+    required Map<String, dynamic> fields,
+    required Map<String, File> files,
+  }) async {
+    // multipart/form-data: PlanId, FrontIdentityImage, BackIdentityImage,
+    // SelfieWithIdentityImage (+ CompanyName, CommercialLicense,
+    // ArticlesOfAssociation, BeneficialOwnersDocument for business accounts).
+    return await dioClient.request(
+      path: ApiService.submitVerification,
+      method: 'POST',
+      isMultipart: true,
+      data: fields,
+      namedFiles: files,
+      timeout: const Duration(seconds: 120),
     );
   }
 
@@ -110,7 +144,7 @@ class AuthDataSourceImpl extends AuthDataSource {
   Future<ApiResult<Map<String, dynamic>>> deleteMyAccount() async {
     return await dioClient.request(
       path: ApiService.deleteMyAccount,
-      method: 'DELETE',
+      method: 'POST',
     );
   }
 
@@ -153,11 +187,16 @@ class AuthDataSourceImpl extends AuthDataSource {
   @override
   Future<ApiResult<Map<String, dynamic>>> createSubscriptionPayment({
     required String couponCode,
+    dynamic subscriptionId,
   }) async {
+    // Body: { "subscriptionId": <SubmitVerification data>, "coupon_Code": optional }
     return await dioClient.request(
       path: ApiService.createSubscriptionPayment,
       method: 'POST',
-      data: couponCode.isEmpty ? {} : {"coupon_Code": couponCode},
+      data: {
+        if (subscriptionId != null) "subscriptionId": subscriptionId,
+        if (couponCode.isNotEmpty) "coupon_Code": couponCode,
+      },
     );
   }
 
@@ -202,6 +241,19 @@ class AuthDataSourceImpl extends AuthDataSource {
       path: ApiService.purchaseProductPackage,
       method: 'POST',
       queryParameters: {'planId': planId, 'categoryId': categoryId},
+    );
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> getMyPackages({
+    bool activeOnly = false,
+  }) async {
+    return await dioClient.request(
+      path:
+          activeOnly
+              ? ApiService.getMyActivePackages
+              : ApiService.getMyPackages,
+      method: 'GET',
     );
   }
 

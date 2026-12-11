@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/core/server/servise.dart';
-import 'package:camel_market/managment/auth/helper.dart';
-import 'package:camel_market/util/enum.dart';
 
 abstract class HomeSellerDataSource {
   Future<ApiResult<Map<String, dynamic>>> getDataSeller();
@@ -21,10 +19,7 @@ class HomeSellerDataSourceImpl extends HomeSellerDataSource {
   @override
   Future<ApiResult<Map<String, dynamic>>> getDataSeller() async {
     return await dioClient.request(
-      path:
-          HelperAuth().getUser()?.data?.role.isAdvertiserRole == true
-              ? ApiService.advertiserProfile
-              : ApiService.sellerDetails,
+      path: ApiService.sellerDetails,
       method: 'GET',
     );
   }

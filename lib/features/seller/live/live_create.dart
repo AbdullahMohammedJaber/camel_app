@@ -14,6 +14,7 @@ import 'package:camel_market/managment/seller/live/live_seller_state.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/feature_plan_type.dart';
+import 'package:camel_market/util/live_time_helper.dart';
 import 'package:camel_market/util/storge/feature_plans_storage.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
@@ -63,7 +64,8 @@ class _LiveCreateViewState extends State<_LiveCreateView>
     final liveState = cubit.state;
     if (!liveState.isPreviewReady &&
         liveState.status != SellerLiveStatus.preparing) {
-      cubit.initPreview();
+      // Silent: only picks up a permission the user enabled in Settings.
+      cubit.initPreview(interactive: false);
     }
   }
 
@@ -117,7 +119,11 @@ class _LiveCreateViewState extends State<_LiveCreateView>
     );
 
     if (selectedPlan == null || !context.mounted) return;
-    await cubit.startLive(context, featurePlanId: selectedPlan.id!);
+    await cubit.startLive(
+      context,
+      featurePlanId: selectedPlan.id!,
+      duration: liveDurationFromPlan(selectedPlan),
+    );
   }
 
   @override
@@ -171,6 +177,10 @@ class _LiveCreateViewState extends State<_LiveCreateView>
                             isMicOn: state.isMicOn,
                             isPreviewReady: state.isPreviewReady,
                             isInitializing: isInitializing,
+                            needsPermission:
+                                state.status ==
+                                SellerLiveStatus.permissionDenied,
+                            onEnableTap: cubit.initPreview,
                             onCameraTap: cubit.toggleCamera,
                             onMicTap: cubit.toggleMic,
                           ),
@@ -462,6 +472,8 @@ class _CameraPreviewCard extends StatelessWidget {
   final bool isMicOn;
   final bool isPreviewReady;
   final bool isInitializing;
+  final bool needsPermission;
+  final Future<void> Function() onEnableTap;
   final Future<void> Function() onCameraTap;
   final Future<void> Function() onMicTap;
 
@@ -471,6 +483,8 @@ class _CameraPreviewCard extends StatelessWidget {
     required this.isMicOn,
     required this.isPreviewReady,
     required this.isInitializing,
+    required this.needsPermission,
+    required this.onEnableTap,
     required this.onCameraTap,
     required this.onMicTap,
   });
@@ -525,6 +539,39 @@ class _CameraPreviewCard extends StatelessWidget {
   Widget _buildPreviewContent() {
     if (isInitializing) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (needsPermission) {
+      return Container(
+        color: const Color(0xFFD9D9D9),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CustomText(
+              text: AppStrings.livePermissionNeeded,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.black54,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: onEnableTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFB89C74),
+              ),
+              child: const CustomText(
+                text: AppStrings.enableCameraAndMic,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     if (!isPreviewReady || engine == null) {

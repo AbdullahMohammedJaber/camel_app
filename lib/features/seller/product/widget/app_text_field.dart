@@ -14,6 +14,9 @@ class AppTextField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
 
+  /// When false the field shows its value but can't be edited or focused.
+  final bool enabled;
+
   const AppTextField({
     super.key,
     required this.controller,
@@ -25,6 +28,7 @@ class AppTextField extends StatelessWidget {
     this.textAlign = TextAlign.right,
     this.readOnly = false,
     this.onTap,
+    this.enabled = true,
   });
 
   @override
@@ -42,6 +46,11 @@ class AppTextField extends StatelessWidget {
 
       readOnly: readOnly,
       onTap: onTap,
+      enabled: enabled,
+      style:
+          enabled
+              ? null
+              : const TextStyle(color: Color(0xFF7F7F7F), fontSize: 15),
 
       decoration: InputDecoration(
         errorStyle: const TextStyle(
@@ -53,12 +62,16 @@ class AppTextField extends StatelessWidget {
         hintText: hint,
         hintStyle: const TextStyle(color: hintColor, fontSize: 15),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: enabled ? Colors.white : const Color(0xFFF5F5F5),
         contentPadding: EdgeInsets.symmetric(
           horizontal: 18,
           vertical: maxLines > 1 ? 18 : 16,
         ),
         enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: const BorderSide(color: border),
+        ),
+        disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
           borderSide: const BorderSide(color: border),
         ),

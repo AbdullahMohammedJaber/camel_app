@@ -12,6 +12,12 @@ class AppAssets {
   // ================= Images =================
   // Add your image paths here:
   static const String logo = '$_imagesPath/logo.png';
+  // logo.png without its margin and frame line, sized to fill a circle.
+  static const String logoCircle = '$_imagesPath/logo_circle.png';
+  // Logos of the three markets, for the "other markets" section.
+  static const String marketSheepLogo = '$_imagesPath/market_sheep.png';
+  static const String marketHorseLogo = '$_imagesPath/market_horse.png';
+  static const String marketCamelLogo = '$_imagesPath/market_camel.png';
   static const String test = '$_imagesPath/test.png';
   static const String knet = '$_imagesPath/knet.png';
   static const String visa = '$_imagesPath/visa.png';

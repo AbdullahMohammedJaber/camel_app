@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css">
+<style>
+  .ch{display:flex;align-items:center;gap:10px;padding:8px 16px 12px;border-bottom:1px solid var(--sand);background:#fff}
+  .ch .bk{font-size:20px;font-weight:900}
+  .ch .av{width:42px;height:42px;background:var(--s);font-size:16px;position:relative}
+  .ch .av::after{content:"";position:absolute;bottom:1px;left:1px;width:10px;height:10px;border-radius:50%;background:#2fb344;border:2px solid #fff}
+  .ch b{font-size:16px;font-weight:800;display:block}
+  .ch small{font-size:12px;color:#256428;font-weight:700}
+  .msgs{padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+  .day{align-self:center;font-size:11px;color:var(--t2);background:#EFE6D7;border-radius:10px;padding:2px 10px}
+  .m{max-width:76%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.45}
+  .m time{display:block;font-size:10px;opacity:.65;margin-top:2px;text-align:left}
+  .me{align-self:flex-start;background:var(--p);color:#fff;border-bottom-right-radius:4px}
+  .them{align-self:flex-end;background:#fff;border:1px solid #EDE3D3;border-bottom-left-radius:4px}
+  .prod{align-self:flex-start;width:230px;background:#fff;border:1px solid #EDE3D3;border-radius:16px;overflow:hidden}
+  .prod .ph{height:110px}
+  .prod div.i{padding:8px 12px}
+  .prod b{font-size:14px;font-weight:800;display:block}
+  .prod small{font-size:12px;color:var(--p);font-weight:800}
+  .inp{position:absolute;bottom:0;left:0;right:0;padding:10px 14px 26px;background:#fff;border-top:1px solid var(--sand);display:flex;gap:8px;align-items:center}
+  .inp .f{flex:1;height:46px;border-radius:23px;background:var(--iv);border:1px solid var(--sand);display:flex;align-items:center;padding:0 16px;font-size:14px;color:#9b9b9b}
+  .inp .sd{width:46px;height:46px;border-radius:50%;background:var(--s);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .ui{background:#F5EFE5}
+</style></head>
+<body><div class="canvas"><div class="glow"></div><div class="dune"></div>
+<div class="head"><h1>تواصل مباشرة مع البائع</h1><p>اسأل عن التفاصيل واتفق بسهولة عبر المحادثة</p></div>
+<div class="phone"><div class="screen"><div class="cam"></div><div class="ui">
+  <div class="status" style="background:#fff"><span>9:41</span><span class="r"><span class="bar" style="height:5px"></span><span class="bar" style="height:8px"></span><span class="bar" style="height:11px"></span><span class="batt"></span></span></div>
+  <div class="ch"><span class="bk">→</span><div class="av">م</div><div><b>مزرعة النخيل</b><small>متصل الآن</small></div></div>
+  <div class="msgs">
+    <span class="day">اليوم</span>
+    <div class="prod"><div class="ph v2"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_brown.png"></div><div class="i"><b>قعود وضح — عمر سنتان</b><small>860 د.ك</small></div></div>
+    <div class="m me">السلام عليكم، القعود متوفر؟<time>10:24 ص</time></div>
+    <div class="m them">وعليكم السلام، نعم متوفر ويمديك تشوفه في العزبة.<time>10:26 ص</time></div>
+    <div class="m me">ممكن ترسل لي صور أكثر وفيديو له وهو يمشي؟<time>10:27 ص</time></div>
+    <div class="m them">أبشر، بأرسلها لك الحين 👍<time>10:28 ص</time></div>
+    <div class="m me">تمام، ومتى يناسبك الزيارة؟<time>10:30 ص</time></div>
+    <div class="m them">بكرة العصر إن شاء الله، أرسل لك الموقع.<time>10:31 ص</time></div>
+  </div>
+  <div class="inp"><div class="f">اكتب رسالة...</div><div class="sd"><span style="display:inline-block;transform:scaleX(-1)">➤</span></div></div>
+</div></div></div>
+</div></body></html>

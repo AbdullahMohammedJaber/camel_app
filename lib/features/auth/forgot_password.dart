@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pinput/pinput.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
@@ -15,7 +16,6 @@ import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_form_faild.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/custom_validation.dart';
-import 'package:camel_market/util/kuwait_phone_input_formatter.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -84,13 +84,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       validator: (_) => _validateKuwaitPhone(),
                       child: CustomTextFormField(
                         label: AppStrings.phone,
-                        hint: AppStrings.phoneHint,
+                        hint: '0',
                         keyboardType: TextInputType.phone,
                         controller: _phoneController,
                         maxLength: 8,
                         textAlign: TextAlign.left,
-                        inputFormatters: [KuwaitPhoneInputFormatter()],
-                        prefixIcon: const _KuwaitPhonePrefix(),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                        suffixIcon: const _KuwaitPhonePrefix(),
                       ),
                     ),
                   ),

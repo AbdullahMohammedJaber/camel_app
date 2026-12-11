@@ -51,7 +51,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCRjYERMpi3Sj4V1sfd5Uxv1GBgwgien6E',
-    appId: '1:951650248469:android:7a679315cfe07464daeb1c',
+    appId: '1:951650248469:android:e471a87e579fc5d7daeb1c',
     messagingSenderId: '951650248469',
     projectId: 'camelmarket-a4d65',
     storageBucket: 'camelmarket-a4d65.firebasestorage.app',

@@ -9,11 +9,13 @@ import 'package:camel_market/util/constants/app_strings.dart';
 class ProductCategorySection extends StatelessWidget {
   final String selectedCategory;
   final VoidCallback onTap;
+  final bool readOnly;
 
   const ProductCategorySection({
     super.key,
     required this.selectedCategory,
     required this.onTap,
+    this.readOnly = false,
   });
 
   @override
@@ -26,20 +28,34 @@ class ProductCategorySection extends StatelessWidget {
         const SectionTitle(AppStrings.category),
         const SizedBox(height: 10),
         GestureDetector(
-          onTap: onTap,
+          onTap: readOnly ? null : onTap,
           child: Container(
             height: 58,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: readOnly ? const Color(0xFFF5F5F5) : Colors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: border),
             ),
             child: Row(
               children: [
-                CustomText(text: selectedCategory, color: AppColors.black),
-                Spacer(),
-                SvgPicture.asset(AppAssets.dropDown),
+                Expanded(
+                  child:
+                      selectedCategory.trim().isEmpty
+                          ? CustomText(
+                            text: AppStrings.selectCategoryHint,
+                            fontSize: 14,
+                            color: Colors.grey.shade400,
+                          )
+                          : CustomText(
+                            text: selectedCategory,
+                            color:
+                                readOnly
+                                    ? const Color(0xFF7F7F7F)
+                                    : AppColors.black,
+                          ),
+                ),
+                if (!readOnly) SvgPicture.asset(AppAssets.dropDown),
               ],
             ),
           ),

@@ -4,6 +4,8 @@
 
 import 'dart:convert';
 
+import 'package:camel_market/util/live_time_helper.dart';
+
 LiveResponse liveResponseFromJson(String str) =>
     LiveResponse.fromJson(json.decode(str));
 
@@ -84,6 +86,9 @@ class LiveResponseItem {
   String? channelName;
   bool? isActive;
   DateTime? startedAt;
+
+  /// End time sent by the server, if any.
+  DateTime? endsAt;
   String? liveName;
   String? liveDescription;
   dynamic sellerName;
@@ -93,6 +98,7 @@ class LiveResponseItem {
     this.channelName,
     this.isActive,
     this.startedAt,
+    this.endsAt,
     this.liveName,
     this.liveDescription,
     this.sellerName,
@@ -109,6 +115,7 @@ class LiveResponseItem {
                 : DateTime.tryParse(
                   (json["started_At"] ?? json["startedAt"]).toString(),
                 ),
+        endsAt: parseLiveEndTime(json),
         liveName: json["live_Name"] ?? json["liveName"] ?? json["title"],
         liveDescription:
             json["live_Description"] ??
@@ -122,6 +129,7 @@ class LiveResponseItem {
     "channel_Name": channelName,
     "is_Active": isActive,
     "started_At": startedAt?.toIso8601String(),
+    "end_Time": endsAt?.toUtc().toIso8601String(),
     "live_Name": liveName,
     "live_Description": liveDescription,
     "seller_Name": sellerName,

@@ -6,9 +6,6 @@ import 'package:camel_market/util/constants/app_strings.dart';
 
 abstract class CategoryRepo {
   Future<ApiResult<CategoryResponse>> getCategory({required int page});
-  Future<ApiResult<CategoryResponse>> getAdvertiserCategories({
-    required int page,
-  });
   Future<ApiResult<CategoryResponse>> getOpeningClosingCategories({
     required bool hasActivePackage,
     required int page,
@@ -22,26 +19,6 @@ class CategoryRepoImpl extends CategoryRepo {
   @override
   Future<ApiResult<CategoryResponse>> getCategory({required int page}) async {
     final result = await categoryDataSourceImpl.getCategory(page: page);
-    if (result.isFailed) {
-      return ApiResult.failed(
-        data: result.data,
-        message: result.messageAsString,
-        statusCode: result.statusCode,
-      );
-    } else if (result.isSuccess) {
-      return ApiResult.success(CategoryResponse.fromJson(result.data!));
-    } else {
-      return ApiResult.noInternet(message: AppStrings.noInternet);
-    }
-  }
-
-  @override
-  Future<ApiResult<CategoryResponse>> getAdvertiserCategories({
-    required int page,
-  }) async {
-    final result = await categoryDataSourceImpl.getAdvertiserCategories(
-      page: page,
-    );
     if (result.isFailed) {
       return ApiResult.failed(
         data: result.data,

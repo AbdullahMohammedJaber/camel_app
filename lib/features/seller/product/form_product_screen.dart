@@ -14,16 +14,17 @@ import 'package:camel_market/features/seller/product/widget/product_text_faild_s
 import 'package:camel_market/features/seller/product/widget/selection_bottom_sheet.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/util/enum.dart' show UserRoleNameX;
 import 'package:camel_market/managment/category/category_cubit.dart';
 import 'package:camel_market/managment/seller/product/product_cubit.dart';
 import 'package:camel_market/managment/seller/product/product_state.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
-import 'package:camel_market/util/enum.dart' show UserRoleNameX;
 import 'package:camel_market/util/feature_plan_type.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/storge/feature_plans_storage.dart';
 import 'package:camel_market/util/widgets/custom_validation.dart';
+import 'package:camel_market/util/permission_gate.dart';
 
 class ProductFormView extends StatefulWidget {
   const ProductFormView({super.key});
@@ -118,6 +119,11 @@ class _ProductFormViewState extends State<ProductFormView> {
                 subtitle: AppStrings.captureImageNewBalkamyra,
                 onTap: () async {
                   Navigator.pop(context);
+                  final allowed = await PermissionGate.camera(
+                    context,
+                    message: AppStrings.cameraPermissionAdMessage,
+                  );
+                  if (!allowed) return;
                   await cubit.pickFromCamera();
                 },
               ),
@@ -135,13 +141,6 @@ class _ProductFormViewState extends State<ProductFormView> {
   ) async {
     if (state.isEditMode) {
       cubit.update(context);
-      return;
-    }
-
-    final isAdvertiser =
-        HelperAuth().getUser()?.data?.role.isAdvertiserRole == true;
-    if (!isAdvertiser) {
-      cubit.submit(context);
       return;
     }
 
@@ -167,13 +166,12 @@ class _ProductFormViewState extends State<ProductFormView> {
 
   @override
   Widget build(BuildContext context) {
-    final isAdvertiser =
-        HelperAuth().getUser()?.data?.role.isAdvertiserRole == true;
-
     return BlocConsumer<ProductFormCubit, ProductFormState>(
       listener: (context, state) {},
       builder: (context, state) {
         final cubit = context.read<ProductFormCubit>();
+        // In edit mode only the description and price can be changed.
+        final locked = state.isEditMode;
 
         return Form(
           key: _formKey,
@@ -194,6 +192,7 @@ class _ProductFormViewState extends State<ProductFormView> {
                 ProductImagesSection(
                   images: state.images,
                   oldImages: state.oldImages,
+                  readOnly: locked,
                   onDelete: (index) => cubit.removeImage(index: index),
                   onTap: () => _showImageSourceDialog(context),
                 ),
@@ -203,9 +202,14 @@ class _ProductFormViewState extends State<ProductFormView> {
                   child: AppTextField(
                     controller: _titleController,
                     hint: AppStrings.enterNameProduct,
+                    enabled: !locked,
                     validator:
-                        (value) =>
-                            _requiredValidator(value, AppStrings.nameProduct),
+                        locked
+                            ? null
+                            : (value) => _requiredValidator(
+                              value,
+                              AppStrings.nameProduct,
+                            ),
                     onChanged: cubit.updateTitle,
                   ),
                 ),
@@ -225,13 +229,15 @@ class _ProductFormViewState extends State<ProductFormView> {
                 const SizedBox(height: 22),
                 ValidateWidget(
                   validator: (value) {
-                    if (state.selectedCategory.categoryName!.isEmpty) {
+                    if (locked) return null;
+                    if ((state.selectedCategory.categoryName ?? '').isEmpty) {
                       return AppStrings.alrjaSelectCategory;
                     }
                     return null;
                   },
                   child: ProductCategorySection(
                     selectedCategory: state.selectedCategory.categoryName ?? '',
+                    readOnly: locked,
                     onTap:
                         () => showDialog(
                           context: context,
@@ -239,7 +245,20 @@ class _ProductFormViewState extends State<ProductFormView> {
                             return BlocProvider.value(
                               value: context.read<CategoryCubit>(),
                               child: CategoryDialog(
-                                hasActivePackage: isAdvertiser ? null : true,
+                                circleGrid: true,
+                                selectedId: state.selectedCategory.id,
+                                // Customers: the regular categories request
+                                // (no active-package condition). Sellers:
+                                // only categories open for their package.
+                                hasActivePackage:
+                                    (HelperAuth()
+                                                .getUser()
+                                                ?.data
+                                                ?.role
+                                                .isCustomerRole ??
+                                            false)
+                                        ? null
+                                        : true,
                                 onSelected: (category) {
                                   context
                                       .read<ProductFormCubit>()
@@ -254,6 +273,7 @@ class _ProductFormViewState extends State<ProductFormView> {
                 const SizedBox(height: 22),
                 ProductBreedSection(
                   selectedBreed: state.selectedBreed.breedName ?? '',
+                  readOnly: locked,
                   onBreedSelected: (value) {
                     context.read<ProductFormCubit>().updateBreed(value);
                   },
@@ -264,9 +284,12 @@ class _ProductFormViewState extends State<ProductFormView> {
                   child: AppTextField(
                     controller: _locationController,
                     hint: AppStrings.adkhlAlanwanBaltfsylAlmdynhAlmntqh,
+                    enabled: !locked,
                     validator:
-                        (value) =>
-                            _requiredValidator(value, AppStrings.location2),
+                        locked
+                            ? null
+                            : (value) =>
+                                _requiredValidator(value, AppStrings.location2),
                     onChanged: cubit.updateLocation,
                   ),
                 ),
@@ -291,9 +314,12 @@ class _ProductFormViewState extends State<ProductFormView> {
                         child: AppTextField(
                           controller: _ageController,
                           hint: AppStrings.enterAge,
+                          enabled: !locked,
                           validator:
-                              (value) =>
-                                  _requiredValidator(value, AppStrings.age),
+                              locked
+                                  ? null
+                                  : (value) =>
+                                      _requiredValidator(value, AppStrings.age),
                           onChanged: cubit.updateAge,
                         ),
                       ),
@@ -306,11 +332,14 @@ class _ProductFormViewState extends State<ProductFormView> {
                           controller: _weightController,
                           hint: '0',
                           keyboardType: TextInputType.number,
+                          enabled: !locked,
                           validator:
-                              (value) => _numberValidator(
-                                value,
-                                AppStrings.weightApprox,
-                              ),
+                              locked
+                                  ? null
+                                  : (value) => _numberValidator(
+                                    value,
+                                    AppStrings.weightApprox,
+                                  ),
                           onChanged: cubit.updateWeight,
                         ),
                       ),

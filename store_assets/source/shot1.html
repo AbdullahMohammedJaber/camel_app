@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><link rel="stylesheet" href="mock.css">
+<style>
+  .hdr{display:flex;align-items:center;gap:10px;padding:10px 18px 12px}
+  .hdr .av{width:44px;height:44px;background:var(--p);font-size:18px}
+  .hdr .t{flex:1}
+  .hdr .t b{display:block;font-size:19px;font-weight:800}
+  .hdr .t span{font-size:13px;color:var(--t2);display:flex;align-items:center;gap:3px}
+  .hdr .t .ic{width:14px;height:14px}
+  .bellb{width:42px;height:42px;border-radius:50%;border:1px solid var(--sand);display:flex;align-items:center;justify-content:center;position:relative}
+  .bellb::after{content:"";position:absolute;top:9px;right:11px;width:8px;height:8px;border-radius:50%;background:var(--red)}
+  .search{margin:0 18px;display:flex;gap:8px}
+  .search .f{flex:1;height:46px;border:1px solid var(--sand);border-radius:14px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 14px;color:#9b9b9b;font-size:14px}
+  .search .fb{width:46px;height:46px;border-radius:14px;background:var(--s);color:#fff;display:flex;align-items:center;justify-content:center}
+  hr{border:0;border-top:1px solid var(--sand);margin:14px 0 0}
+  .sec{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px}
+  .sec b{font-size:18px;font-weight:800}
+  .sec span{font-size:13px;color:var(--p);font-weight:700}
+  .row{display:flex;gap:12px;padding:0 18px;overflow:hidden}
+  .card{flex:none;width:200px;background:#fff;border:1px solid #EDE3D3;border-radius:16px;overflow:hidden}
+  .card .ph{height:118px}
+  .card .tm{position:absolute;top:8px;right:8px;background:rgba(58,47,35,.85);color:#fff;font-size:11px;padding:3px 8px}
+  .card .tm .ic{width:12px;height:12px}
+  .card .bd{padding:8px 10px 10px}
+  .card .bd b{font-size:14px;font-weight:800;display:block}
+  .card .bd small{font-size:11px;color:var(--t2)}
+  .card .pr{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .card .pr strong{font-size:14px;color:var(--p);font-weight:900}
+  .card .pr em{font-style:normal;font-size:11px;background:var(--iv);border:1px solid var(--sand);border-radius:8px;padding:2px 8px;font-weight:700}
+  .lv{flex:none;width:150px;height:190px;border-radius:16px;overflow:hidden;position:relative}
+  .lv .ph{position:absolute;inset:0}
+  .lv .ph img{height:38%;bottom:22%}
+  .lv .live{position:absolute;top:8px;right:8px}
+  .lv .vw{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.45);color:#fff;font-size:11px;padding:2px 7px}
+  .lv .vw .ic{width:12px;height:12px}
+  .lv .nm{position:absolute;bottom:0;left:0;right:0;padding:20px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font-size:13px;font-weight:800}
+  .shops{display:flex;gap:14px;padding:0 18px}
+  .shop{width:70px;text-align:center;font-size:12px;font-weight:700}
+  .shop .av{width:64px;height:64px;margin:0 auto 5px;border:2px solid var(--p);background:#fff;overflow:hidden}
+  .shop .av img{width:46px}
+</style></head>
+<body><div class="canvas"><div class="glow"></div><div class="dune"></div>
+<div class="head"><h1>كل سوق الإبل في جيبك</h1><p>مزادات وبثوث مباشرة ومنتجات في مكان واحد</p></div>
+<div class="phone"><div class="screen"><div class="cam"></div><div class="ui">
+  <div class="status"><span>9:41</span><span class="r"><span class="bar" style="height:5px"></span><span class="bar" style="height:8px"></span><span class="bar" style="height:11px"></span><span class="batt"></span></span></div>
+  <div class="hdr">
+    <div class="av">م</div>
+    <div class="t"><b>مرحبًا بك، محمد</b><span><i class="ic i-loc"></i>الكويت</span></div>
+    <div class="bellb"><i class="ic i-bell"></i></div>
+  </div>
+  <div class="search"><div class="f"><i class="ic i-search"></i>ابحث عن إبل أو إكسسوارات</div><div class="fb"><i class="ic i-filter"></i></div></div>
+  <hr>
+  <div class="sec"><b>المزادات الجارية</b><span>عرض الكل</span></div>
+  <div class="row">
+    <div class="card"><div class="ph"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_brown.png"><span class="chip tm"><i class="ic i-timer"></i>02:14:35</span></div>
+      <div class="bd"><b>ناقة مجاهيم</b><small>عمر 4 سنوات · الجهراء</small><div class="pr"><strong>1,250 د.ك</strong><em>23 مزايدة</em></div></div></div>
+    <div class="card"><div class="ph v2 flip"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_brown.png"><span class="chip tm"><i class="ic i-timer"></i>05:40:12</span></div>
+      <div class="bd"><b>قعود وضح</b><small>عمر سنتان · الأحمدي</small><div class="pr"><strong>860 د.ك</strong><em>11 مزايدة</em></div></div></div>
+  </div>
+  <div class="sec"><b>البثوث المباشرة</b><span>عرض الكل</span></div>
+  <div class="row">
+    <div class="lv"><div class="ph v4"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_ivory.png" style="opacity:.9"></div><span class="chip live">مباشر</span><span class="chip vw"><i class="ic i-eye"></i>1.2K</span><div class="nm">عزبة الصحراء</div></div>
+    <div class="lv"><div class="ph v2 flip"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_brown.png"></div><span class="chip live">مباشر</span><span class="chip vw"><i class="ic i-eye"></i>842</span><div class="nm">مزرعة النخيل</div></div>
+    <div class="lv"><div class="ph v3"><div class="sunb"></div><div class="hill"></div><div class="hill2"></div><img src="camel_brown.png"></div><span class="chip live">مباشر</span><span class="chip vw"><i class="ic i-eye"></i>530</span><div class="nm">هجن الوفرة</div></div>
+  </div>
+  <div class="sec"><b>أسواق مميزة</b><span>عرض الكل</span></div>
+  <div class="shops">
+    <div class="shop"><div class="av"><img src="camel_brown.png"></div>عزبة الصحراء</div>
+    <div class="shop"><div class="av"><img src="camel_tan.png"></div>مزرعة النخيل</div>
+    <div class="shop"><div class="av"><img src="camel_brown.png" style="transform:scaleX(-1)"></div>هجن الوفرة</div>
+    <div class="shop"><div class="av"><img src="camel_tan.png" style="transform:scaleX(-1)"></div>مستلزمات البادية</div>
+  </div>
+  <div class="nav"><div class="it on"><i class="ic i-home"></i></div><div class="it"><i class="ic i-auction"></i></div><div class="it"><i class="ic i-chat"></i></div><div class="it"><i class="ic i-search"></i></div><div class="it"><i class="ic i-person"></i></div></div>
+</div></div></div>
+</div></body></html>

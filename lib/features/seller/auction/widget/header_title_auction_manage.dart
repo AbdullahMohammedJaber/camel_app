@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:camel_market/core/server/account_verification_check.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
@@ -61,6 +62,10 @@ Future<void> _openAuctionFormAfterFeaturePlansCheck(
 ) async {
   showBoatToast();
   try {
+    // 1) Account verification check (Auth/GetMyVerificationData).
+    if (!await AccountVerificationCheck.ensureVerified()) return;
+
+    // 2) Feature plans check.
     final result = await UserCaseState().authUserCase.callGetFeaturePlans(
       featureType: FeaturePlanType.auction,
     );

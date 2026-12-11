@@ -132,10 +132,20 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _LiveBadge(
-                          viewerCount: context.select<LiveCommentsCubit, int>(
-                            (cubit) => cubit.state.viewerCount,
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _LiveBadge(
+                              viewerCount: context
+                                  .select<LiveCommentsCubit, int>(
+                                    (cubit) => cubit.state.viewerCount,
+                                  ),
+                            ),
+                            if (sellerState.endsAt != null) ...[
+                              const SizedBox(height: 8),
+                              _LiveRemainingTime(endsAt: sellerState.endsAt!),
+                            ],
+                          ],
                         ),
                         const Spacer(),
                         _RightControls(cubit: cubit, state: sellerState),
@@ -257,6 +267,72 @@ class _LiveBadge extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Time left before the live stops on its own.
+class _LiveRemainingTime extends StatefulWidget {
+  final DateTime endsAt;
+
+  const _LiveRemainingTime({required this.endsAt});
+
+  @override
+  State<_LiveRemainingTime> createState() => _LiveRemainingTimeState();
+}
+
+class _LiveRemainingTimeState extends State<_LiveRemainingTime> {
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var left = widget.endsAt.difference(DateTime.now());
+    if (left.isNegative) left = Duration.zero;
+
+    String two(int n) => n.toString().padLeft(2, '0');
+    final text =
+        '${two(left.inHours)}:${two(left.inMinutes.remainder(60))}:${two(left.inSeconds.remainder(60))}';
+    final isLastMinute = left.inSeconds <= 60;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color:
+            isLastMinute
+                ? Colors.red.withOpacity(0.85)
+                : Colors.black.withOpacity(0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.timer_outlined, color: Colors.white, size: 16),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

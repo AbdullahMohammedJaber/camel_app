@@ -98,7 +98,7 @@ class HeaderShopImage extends StatelessWidget {
                       backgroundImage:
                           logoUrl != null
                               ? NetworkImage(logoUrl)
-                              : const AssetImage(AppAssets.logo)
+                              : const AssetImage(AppAssets.logoCircle)
                                   as ImageProvider,
                     ),
                   ),
