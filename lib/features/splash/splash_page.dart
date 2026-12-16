@@ -11,6 +11,7 @@ import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/util/route.dart';
+import 'package:camel_market/util/theme/font_manager.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/features/auth/login.dart';
 import 'package:camel_market/main.dart';
@@ -45,12 +46,15 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
   late Animation<double> _pulseAnimation;
 
+  /// How long the splash stays; the loading bar fills over the same time.
+  static const Duration _splashDuration = Duration(seconds: 8);
+
   @override
   void initState() {
     super.initState();
     _initializeAnimations();
     _startAnimations();
-    Future.delayed(const Duration(seconds: 4), () {
+    Future.delayed(_splashDuration, () {
       if (!mounted) return;
       if (HelperAuth().getLogin()) {
         final user = HelperAuth().getUser()?.data;
@@ -342,7 +346,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                         width: wi * 0.3,
                         child: TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0.0, end: 1.0),
-                          duration: const Duration(seconds: 2),
+                          duration: _splashDuration,
                           builder: (context, value, child) {
                             return LinearProgressIndicator(
                               value: value,
@@ -413,13 +417,52 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                   ),
                                 ],
                               ),
+                              // "٠٪ عمولة البيع" in black, with the Arabic
+                              // zero drawn as a dot.
                               child: Center(
-                                child: CustomText(
-                                  text: AppStrings.amwlhAlbya,
-                                  textAlign: TextAlign.center,
-                                  color: AppColors.primary,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: const TextStyle(
+                                        fontFamily: FontConstants.fontFamily,
+                                        color: AppColors.black,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.1,
+                                      ),
+                                      children: [
+                                        // Zain draws ٠ as a full-size ring;
+                                        // the Arabic zero here is a dot.
+                                        WidgetSpan(
+                                          alignment: PlaceholderAlignment.middle,
+                                          child: Semantics(
+                                            label: AppStrings.commissionZero,
+                                            child: Container(
+                                              width: 8,
+                                              height: 8,
+                                              margin: const EdgeInsets.symmetric(
+                                                horizontal: 3,
+                                              ),
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.black,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const TextSpan(
+                                          text: AppStrings.commissionPercent,
+                                          style: TextStyle(fontSize: 20),
+                                        ),
+                                        const TextSpan(
+                                          text: ' ${AppStrings.commissionLabel}',
+                                          style: TextStyle(fontSize: 18),
+                                        ),
+                                      ],
+                                    ),
+                                    textAlign: TextAlign.center,
+                                    textDirection: TextDirection.rtl,
+                                  ),
                                 ),
                               ),
                             ),

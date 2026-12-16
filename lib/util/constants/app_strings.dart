@@ -413,7 +413,10 @@ class AppStrings {
   static const String loadingAlthmyl = 'جاري التحميل';
   static const String camelsAreBlessing = 'الإبل عز لأهلها';
   static const String sydnaMhmd = 'سيدنا محمد ﷺ';
-  static const String amwlhAlbya = '0% عمولة البيع';
+  // Splash badge "٠٪ عمولة البيع": the parts are styled separately.
+  static const String commissionZero = '٠';
+  static const String commissionPercent = '٪';
+  static const String commissionLabel = 'عمولة البيع';
   static const String doneLoginLoginBnjah = 'تم تسجيل الدخول بنجاح';
   static const String doneTakydAccountAlrjaLoginLogin =
       'تم تأكيد الحساب الرجاء تسجيل الدخول';
