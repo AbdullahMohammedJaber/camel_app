@@ -245,20 +245,12 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                     scale: _logoScaleAnimation,
                     child: Column(
                       children: [
-                        Container(
+                        // No glow around the logo: its circle is the same
+                        // ivory as the page, so it doesn't show.
+                        Padding(
                           padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.1),
-                                blurRadius: 30,
-                                spreadRadius: 5,
-                              ),
-                            ],
-                          ),
-                          // logo.png has a flat background: clip it round so
-                          // the glow around it shows, as with Sheep's logo.
+                          // logo.png has a flat ivory background with a faint
+                          // frame line: clip it round to hide the frame.
                           child: ClipOval(
                             child: Image.asset(
                               AppAssets.logo,
