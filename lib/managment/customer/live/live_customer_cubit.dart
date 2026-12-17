@@ -14,7 +14,7 @@ class LiveCustomerCubit extends Cubit<LiveCustomerState> {
 
   RtcEngine? _engine;
 
-  static const String appId = 'd20905f569bc4127addb1684ddfdc0c0';
+  static const String appId = 'c68262b115c240649848cb77aa42c49e';
 
   Future<void> initAndJoinAsAudience({
     required String id,

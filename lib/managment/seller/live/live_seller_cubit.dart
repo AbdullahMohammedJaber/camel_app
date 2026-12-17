@@ -19,7 +19,7 @@ import 'package:camel_market/util/constants/app_strings.dart';
 class SellerLiveCubit extends Cubit<SellerLiveState> {
   SellerLiveCubit() : super(const SellerLiveState());
 
-  static const String agoraAppId = 'd20905f569bc4127addb1684ddfdc0c0';
+  static const String agoraAppId = 'c68262b115c240649848cb77aa42c49e';
 
   RtcEngine? _engine;
   RtcEngine? get engine => _engine;
