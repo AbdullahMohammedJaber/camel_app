@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/features/shared/widgets/shimmer/shop_shimmer_list.dart';
@@ -101,7 +102,11 @@ class _BestShopsState extends State<BestShops> {
               );
             }
             if (state.shops.isEmpty) {
-              return CustomText(text: AppStrings.noDataShops);
+              return const EmptyState(
+                compact: true,
+                icon: Icons.storefront_outlined,
+                title: AppStrings.noDataShops,
+              );
             }
             return SizedBox(
               width: double.infinity,

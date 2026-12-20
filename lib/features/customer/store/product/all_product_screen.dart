@@ -1,6 +1,7 @@
 // ignore_for_file: unused_element
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/core/data/response/category/category_response.dart';
@@ -22,7 +23,13 @@ import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/grid_view_custom.dart';
 
 class AllProductScreen extends StatefulWidget {
-  const AllProductScreen({super.key});
+  /// Opens the list filtered to this category (from the home categories).
+  final int? initialCategoryId;
+
+  /// The header title; defaults to "products".
+  final String? title;
+
+  const AllProductScreen({super.key, this.initialCategoryId, this.title});
 
   @override
   State<AllProductScreen> createState() => _AllProductScreenState();
@@ -31,16 +38,22 @@ class AllProductScreen extends StatefulWidget {
 class _AllProductScreenState extends State<AllProductScreen> {
   final ScrollController _controller = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  late final ProductFilterCustomerCubit _cubit;
 
-  ProductFilterCustomerCubit get cubit =>
-      context.read<ProductFilterCustomerCubit>();
+  ProductFilterCustomerCubit get cubit => _cubit;
 
   @override
   void initState() {
     super.initState();
+    _cubit = context.read<ProductFilterCustomerCubit>();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      cubit.fetchProducts(refresh: true);
+      final categoryId = widget.initialCategoryId;
+      if (categoryId != null) {
+        cubit.applyCategoryFilter(categoryId);
+      } else {
+        cubit.fetchProducts(refresh: true);
+      }
     });
 
     _controller.addListener(_onScroll);
@@ -55,6 +68,8 @@ class _AllProductScreenState extends State<AllProductScreen> {
 
   @override
   void dispose() {
+    // The cubit is app-wide: don't leave the home category applied.
+    if (widget.initialCategoryId != null) _cubit.resetSilently();
     _controller.dispose();
     _searchController.dispose();
     super.dispose();
@@ -72,7 +87,12 @@ class _AllProductScreenState extends State<AllProductScreen> {
               children: [
                 SizedBox(height: hi * 0.01, width: double.infinity),
 
-                arrowLift(context, AppStrings.products),
+                arrowLift(
+                  context,
+                  (widget.title ?? '').trim().isNotEmpty
+                      ? widget.title!
+                      : AppStrings.products,
+                ),
 
                 SizedBox(height: hi * 0.02),
 
@@ -110,9 +130,12 @@ class _AllProductScreenState extends State<AllProductScreen> {
               }
 
               if (state.products.isEmpty) {
-                return const SliverToBoxAdapter(
-                  child: Center(
-                    child: CustomText(text: AppStrings.noDataProduct),
+                return const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: AppStrings.noDataProduct,
+                    message: AppStrings.emptyListHint,
                   ),
                 );
               }

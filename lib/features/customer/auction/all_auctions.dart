@@ -1,6 +1,7 @@
 // ignore_for_file: unused_element
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/features/shared/widgets/shimmer/auction_shimmer_list.dart';
@@ -107,14 +108,12 @@ class _AllAuctionsScreenState extends State<AllAuctionsScreen> {
                     child: AuctionsShimmerList(scroll: Axis.vertical),
                   )
                 else if (auctions.isEmpty)
-                  SliverFillRemaining(
-                    child: Center(
-                      child: CustomText(
-                        text: AppStrings.noDataAuction,
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: Icons.gavel_rounded,
+                      title: AppStrings.noDataAuction,
+                      message: AppStrings.emptyListHint,
                     ),
                   )
                 else

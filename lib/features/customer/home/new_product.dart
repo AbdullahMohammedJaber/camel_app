@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -112,7 +113,11 @@ class _NewProductState extends State<NewProduct> {
             }
 
             if (state.products.isEmpty) {
-              return CustomText(text: AppStrings.noDataProduct);
+              return const EmptyState(
+                compact: true,
+                icon: Icons.inventory_2_outlined,
+                title: AppStrings.noDataProduct,
+              );
             }
 
             return SizedBox(

@@ -1,6 +1,7 @@
 // ignore_for_file: unused_element
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/core/server/servise.dart';
@@ -284,8 +285,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     }
 
                     if (state.messages.isEmpty) {
-                      return const Center(
-                        child: Text(AppStrings.noNoMessagesYet),
+                      return const EmptyState(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        title: AppStrings.noNoMessagesYet,
                       );
                     }
 

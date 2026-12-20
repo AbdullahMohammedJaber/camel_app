@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/managment/customer/wallet/bills_cubit.dart';
@@ -98,12 +99,10 @@ class _BillsViewState extends State<_BillsView>
                       }
 
                       if (state.bills.isEmpty) {
-                        return const Center(
-                          child: CustomText(
-                            text: AppStrings.noNoFwatyr,
-                            color: AppColors.textSecondary,
-                            fontSize: 14,
-                          ),
+                        return const EmptyState(
+                          icon: Icons.receipt_long_outlined,
+                          title: AppStrings.noNoFwatyr,
+                          message: AppStrings.emptyListHint,
                         );
                       }
 

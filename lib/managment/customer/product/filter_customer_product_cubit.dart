@@ -11,6 +11,9 @@ class ProductFilterCustomerCubit extends Cubit<ProductFilterCustomerState> {
 
   int _page = 1;
   bool _loading = false;
+
+  /// Bumped by [resetSilently]: a request started before it is dropped.
+  int _generation = 0;
   Timer? _debounce;
 
   final List<ProductCustomer> _products = [];
@@ -50,10 +53,13 @@ class ProductFilterCustomerCubit extends Cubit<ProductFilterCustomerState> {
       if (state.maxPrice != null) "MaxPrice": state.maxPrice,
     };
 
+    final generation = _generation;
     final result = await UserCaseState()
         .productCustomerUsercase
         .productCustomerRepoImpl
         .getProducts(quary: filter);
+
+    if (generation != _generation || isClosed) return;
 
     result.handle(
       onSuccess: (data) {
@@ -122,6 +128,26 @@ class ProductFilterCustomerCubit extends Cubit<ProductFilterCustomerState> {
     );
 
     fetchProducts(refresh: true);
+  }
+
+  /// ================= ONE CATEGORY =================
+  /// Starts over with only [categoryId] as the filter (a category tapped on
+  /// the home screen).
+  void applyCategoryFilter(int categoryId) {
+    _debounce?.cancel();
+    emit(ProductFilterCustomerState(categoryId: categoryId));
+    fetchProducts(refresh: true);
+  }
+
+  /// Drops every filter and the list without fetching, so a category opened
+  /// from the home screen doesn't stay applied on the next visit.
+  void resetSilently() {
+    _debounce?.cancel();
+    _generation++;
+    _loading = false;
+    _page = 1;
+    _products.clear();
+    emit(const ProductFilterCustomerState());
   }
 
   /// ================= CLEAR FILTER =================

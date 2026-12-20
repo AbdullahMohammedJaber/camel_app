@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/features/customer/live/widget/auction_item_live.dart';
@@ -35,7 +36,7 @@ class _LastLiveAuctionsState extends State<LastLiveAuctions> {
     _controller.addListener(() {
       if (_controller.position.pixels >=
           _controller.position.maxScrollExtent - 200) {
-        cubit.loadMore();
+        cubit.loadMoreLiveAuctions();
       }
     });
   }
@@ -100,7 +101,11 @@ class _LastLiveAuctionsState extends State<LastLiveAuctions> {
               );
             }
             if (state.liveAuctions.isEmpty) {
-              return CustomText(text: AppStrings.noDataAuction);
+              return const EmptyState(
+                compact: true,
+                icon: Icons.live_tv_outlined,
+                title: AppStrings.noDataAuction,
+              );
             }
             return SizedBox(
               height: hi * 0.42,

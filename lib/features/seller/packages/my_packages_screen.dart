@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/response/auth/my_packages_response.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
@@ -106,21 +107,20 @@ class _MyPackagesTabState extends State<_MyPackagesTab>
     }
 
     if (state.packages.isEmpty) {
+      final failed = state.status == RequestStatus.failure;
       final message =
-          state.status == RequestStatus.failure
-              ? state.error ?? AppStrings.error_try
-              : widget.emptyMessage;
+          failed ? state.error ?? AppStrings.error_try : widget.emptyMessage;
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          const SizedBox(height: 160),
-          Center(
-            child: CustomText(
-              text: message,
-              color: AppColors.textPrimary,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
+          const SizedBox(height: 80),
+          EmptyState(
+            icon:
+                failed
+                    ? Icons.error_outline_rounded
+                    : Icons.workspace_premium_outlined,
+            title: message,
+            message: failed ? null : AppStrings.emptyListHint,
           ),
         ],
       );
@@ -144,28 +144,29 @@ class _PackageCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = package.isActive;
-    final rows = <_PackageRowData>[
-      _PackageRowData(
-        Icons.category_outlined,
-        AppStrings.packageCategory,
-        package.categoryName,
-      ),
-      _PackageRowData(
-        Icons.event_available_outlined,
-        AppStrings.packageStartDate,
-        profileDate(package.startDate?.toLocal()),
-      ),
-      _PackageRowData(
-        Icons.event_busy_outlined,
-        AppStrings.packageEndDate,
-        profileDate(package.endDate?.toLocal()),
-      ),
-      _PackageRowData(
-        Icons.inventory_2_outlined,
-        AppStrings.packageRemainingProducts,
-        _remainingText,
-      ),
-    ].where((row) => row.value != null).toList();
+    final rows =
+        <_PackageRowData>[
+          _PackageRowData(
+            Icons.category_outlined,
+            AppStrings.packageCategory,
+            package.categoryName,
+          ),
+          _PackageRowData(
+            Icons.event_available_outlined,
+            AppStrings.packageStartDate,
+            profileDate(package.startDate?.toLocal()),
+          ),
+          _PackageRowData(
+            Icons.event_busy_outlined,
+            AppStrings.packageEndDate,
+            profileDate(package.endDate?.toLocal()),
+          ),
+          _PackageRowData(
+            Icons.inventory_2_outlined,
+            AppStrings.packageRemainingProducts,
+            _remainingText,
+          ),
+        ].where((row) => row.value != null).toList();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -201,14 +202,19 @@ class _PackageCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: active ? _activeBackground : _expiredBackground,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: CustomText(
                   text:
-                      active ? AppStrings.packageActive : AppStrings.packageExpired,
+                      active
+                          ? AppStrings.packageActive
+                          : AppStrings.packageExpired,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: active ? _activeColor : _expiredColor,

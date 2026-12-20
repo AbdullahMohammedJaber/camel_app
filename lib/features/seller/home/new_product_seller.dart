@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/features/shared/widgets/shimmer/product_shimmer_list.dart';
@@ -105,7 +106,11 @@ class _NewProductSellerState extends State<NewProductSeller> {
               );
             }
             if (state.products.isEmpty) {
-              return Center(child: CustomText(text: AppStrings.noDataProduct));
+              return const EmptyState(
+                compact: true,
+                icon: Icons.inventory_2_outlined,
+                title: AppStrings.noDataProduct,
+              );
             }
 
             return Padding(

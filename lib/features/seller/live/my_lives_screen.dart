@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/core/data/response/live/all_live_response.dart';
@@ -435,23 +436,10 @@ class _EmptyLivesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.live_tv_outlined, color: Colors.grey, size: 58),
-            SizedBox(height: 12),
-            CustomText(
-              text: 'لا توجد بثوث مباشرة حالياً',
-              color: Colors.grey,
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-            ),
-          ],
-        ),
-      ),
+    return const EmptyState(
+      icon: Icons.live_tv_outlined,
+      title: AppStrings.noLivesCurrently,
+      message: AppStrings.emptyListHint,
     );
   }
 }

@@ -13,6 +13,11 @@ class AppStrings {
   static const String noDataShops = "لا يتوفر متاجر";
 
   static const String noDataProduct = "لا يتوفر منتجات";
+  static const String noDataCategories = "لا يتوفر تصنيفات";
+  // Hints under the empty-list title (EmptyState).
+  static const String emptyListHint = "سيظهر هنا كل جديد فور إضافته";
+  static const String emptySearchHint = "جرّب كلمات بحث أخرى أو غيّر الفلتر";
+  static const String noLivesCurrently = "لا توجد بثوث مباشرة حالياً";
   static const String error_try = "حدث خطأ غير متوقع، حاول مرة أخرى";
   static const String try_again = "إعادة المحاولة";
   //////////////// AUTH STRING /////////////////
@@ -398,6 +403,7 @@ class AppStrings {
   static const String delete = 'حذف';
   static const String manageProducts = 'إدارة المنتجات';
   static const String category = 'التصنيف';
+  static const String homeCategories = 'التصنيفات';
   static const String imagesProduct = 'صور المنتج';
   static String valueDAs2(Object? value0) => '${value0} د.ك';
   static const String detailsProduct = 'تفاصيل المنتج';

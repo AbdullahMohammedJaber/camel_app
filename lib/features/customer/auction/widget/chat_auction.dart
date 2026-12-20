@@ -1,6 +1,7 @@
 // ignore_for_file: must_be_immutable
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/response/auction/details_auction_response.dart';
 import 'package:camel_market/main.dart';
@@ -263,8 +264,10 @@ class _ChatAuctionWidgetState extends State<ChatAuctionWidget> {
               Expanded(
                 child:
                     displayBids.isEmpty
-                        ? const Center(
-                          child: CustomText(text: AppStrings.noExistsBids),
+                        ? const EmptyState(
+                          compact: true,
+                          icon: Icons.gavel_rounded,
+                          title: AppStrings.noExistsBids,
                         )
                         : ListView.separated(
                           reverse: true,

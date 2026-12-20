@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/features/customer/store/shop/widget/shop_item.dart';
@@ -8,7 +9,6 @@ import 'package:camel_market/main.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/enum.dart';
-import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/error_screen.dart';
 import 'package:camel_market/util/widgets/grid_view_custom.dart';
 
@@ -112,8 +112,10 @@ class _AllShopsViewState extends State<_AllShopsView> {
                 if (state.shops.isEmpty) {
                   return const SliverFillRemaining(
                     hasScrollBody: false,
-                    child: Center(
-                      child: CustomText(text: AppStrings.noDataShops),
+                    child: EmptyState(
+                      icon: Icons.storefront_outlined,
+                      title: AppStrings.noDataShops,
+                      message: AppStrings.emptyListHint,
                     ),
                   );
                 }

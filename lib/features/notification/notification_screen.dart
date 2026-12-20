@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
@@ -80,8 +81,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                 /// Empty
                 if (state.notifications.isEmpty) {
-                  return const Center(
-                    child: Text(AppStrings.noExistsNotifications),
+                  return const EmptyState(
+                    icon: Icons.notifications_none_rounded,
+                    title: AppStrings.noExistsNotifications,
+                    message: AppStrings.emptyListHint,
                   );
                 }
 

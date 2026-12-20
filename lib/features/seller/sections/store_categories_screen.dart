@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/response/auth/feature_plan_response.dart';
 import 'package:camel_market/core/data/response/category/category_response.dart';
@@ -130,13 +131,10 @@ class _StoreCategoriesViewState extends State<_StoreCategoriesView> {
     }
 
     if (state.categories.isEmpty) {
-      return const Center(
-        child: CustomText(
-          text: AppStrings.noNoAqsamCurrently,
-          color: AppColors.textPrimary,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-        ),
+      return const EmptyState(
+        icon: Icons.category_outlined,
+        title: AppStrings.noNoAqsamCurrently,
+        message: AppStrings.emptyListHint,
       );
     }
 

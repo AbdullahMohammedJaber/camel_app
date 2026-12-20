@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/managment/seller/auction/filter_seller_auction_cubit.dart';
@@ -11,7 +12,6 @@ import 'package:camel_market/features/seller/auction/widget/auction_seller_item.
 import 'package:camel_market/features/seller/auction/widget/header_title_auction_manage.dart';
 import 'package:camel_market/features/seller/auction/widget/status_auction_seller.dart';
 import 'package:camel_market/main.dart';
-import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/error_screen.dart';
 
 class ManageAcutionScreen extends StatefulWidget {
@@ -102,9 +102,12 @@ class _ManageAcutionScreenState extends State<ManageAcutionScreen> {
                 }
 
                 if (state.auctions.isEmpty) {
-                  return SliverToBoxAdapter(
-                    child: Center(
-                      child: CustomText(text: AppStrings.noDataAuction),
+                  return const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyState(
+                      icon: Icons.gavel_rounded,
+                      title: AppStrings.noDataAuction,
+                      message: AppStrings.emptyListHint,
                     ),
                   );
                 }

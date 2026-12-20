@@ -37,7 +37,7 @@ class ProductCustomerCubit extends Cubit<ProductCustomerState> {
     _loading = true;
 
     final result = await UserCaseState().productCustomerUsercase
-        .callGetProducts(query: {'page': _page});
+        .callGetProducts(query: {'PageNumber': _page});
 
     result.handle(
       onSuccess: (data) {

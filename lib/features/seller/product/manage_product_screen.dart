@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/core/data/response/category/category_response.dart';
@@ -127,9 +128,12 @@ class _ManageProductScreenState extends State<ManageProductScreen> {
               }
 
               if (state.products.isEmpty) {
-                return const SliverToBoxAdapter(
-                  child: Center(
-                    child: CustomText(text: AppStrings.noDataProduct),
+                return const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: EmptyState(
+                    icon: Icons.inventory_2_outlined,
+                    title: AppStrings.noDataProduct,
+                    message: AppStrings.emptyListHint,
                   ),
                 );
               }

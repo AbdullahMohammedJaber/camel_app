@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/managment/customer/auction/auction_customer_cubit.dart';
+import 'package:camel_market/managment/customer/auction/auction_customer_state.dart';
 import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/managment/customer/product/product_customer_cubit.dart';
 import 'package:camel_market/managment/customer/shop/shop_customer_cubit.dart';
@@ -12,6 +13,8 @@ import 'package:camel_market/managment/customer/shop/shop_customer_cubit.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/features/customer/home/best_shops.dart';
+import 'package:camel_market/features/customer/home/home_categories.dart';
+import 'package:camel_market/managment/category/category_cubit.dart';
 import 'package:camel_market/features/customer/home/item_title_bar.dart';
 import 'package:camel_market/features/customer/home/last_auctions.dart';
 import 'package:camel_market/features/customer/home/last_live_auction.dart';
@@ -32,12 +35,27 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
   bool _randomAdRequested = false;
   bool _isShowingRandomAd = false;
 
+  /// For the categories section only: the app-wide [CategoryCubit] is
+  /// reloaded (and filtered) by the category dialogs.
+  final CategoryCubit _categoryCubit = CategoryCubit();
+
+  @override
+  void dispose() {
+    _categoryCubit.close();
+    super.dispose();
+  }
+
   Future<void> _loadData({bool refresh = false}) async {
     if (_initialized && !refresh) return;
     _initialized = true;
 
     await Future.wait([
-      context.read<AuctionCustomerCubit>().fetchAuctions(refresh: true),
+      _categoryCubit.fetchCategories(refresh: true),
+      // Same filter as LastAuctions: the home row lists active auctions only.
+      context.read<AuctionCustomerCubit>().fetchAuctions(
+        refresh: true,
+        overrideStatus: AuctionStatus.active,
+      ),
       context.read<ProductCustomerCubit>().fetchProducts(refresh: true),
       context.read<ShopCustomerCubit>().fetchShops(refresh: true),
       context.read<AuctionCustomerCubit>().fetchLiveAuctions(refresh: true),
@@ -108,6 +126,13 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
 
                 if (HelperAuth().getLogin())
                   Divider(color: AppColors.border, thickness: 1),
+
+                SizedBox(height: hi * 0.03),
+
+                BlocProvider.value(
+                  value: _categoryCubit,
+                  child: const HomeCategories(),
+                ),
 
                 SizedBox(height: hi * 0.03),
 

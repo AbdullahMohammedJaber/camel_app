@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:camel_market/features/shared/widgets/shimmer/auction_shimmer_list.dart';
@@ -107,7 +108,11 @@ class _LastAuctionsState extends State<LastAuctions> {
               );
             }
             if (state.auctions.isEmpty) {
-              return CustomText(text: AppStrings.noDataAuction);
+              return const EmptyState(
+                compact: true,
+                icon: Icons.gavel_rounded,
+                title: AppStrings.noDataAuction,
+              );
             }
             return SizedBox(
               height: hi * 0.5,

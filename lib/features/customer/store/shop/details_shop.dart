@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
@@ -16,7 +17,6 @@ import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/features/customer/store/shop/widget/data_store_widget.dart';
 import 'package:camel_market/features/customer/store/shop/widget/header_image_shop.dart';
 import 'package:camel_market/main.dart';
-import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/error_screen.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
@@ -349,9 +349,10 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
     }
 
     if (state.storeAuctions.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CustomText(text: AppStrings.noDataAuction)),
+      return const EmptyState(
+        compact: true,
+        icon: Icons.gavel_rounded,
+        title: AppStrings.noDataAuction,
       );
     }
 
@@ -402,9 +403,10 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
     }
 
     if (state.storeProducts.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(child: CustomText(text: AppStrings.noDataProduct)),
+      return const EmptyState(
+        compact: true,
+        icon: Icons.inventory_2_outlined,
+        title: AppStrings.noDataProduct,
       );
     }
 

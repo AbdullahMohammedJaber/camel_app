@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/features/customer/store/product/product_details.dart';
@@ -136,8 +137,10 @@ class _SearchScreenCustomerState extends State<SearchScreenCustomer> {
                   }
 
                   if (state.products.isEmpty) {
-                    return const Center(
-                      child: CustomText(text: AppStrings.noDataProduct),
+                    return const EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: AppStrings.noDataProduct,
+                      message: AppStrings.emptySearchHint,
                     );
                   }
 
