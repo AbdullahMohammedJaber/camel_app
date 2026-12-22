@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/core/data/response/live/live_commint_model.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/managment/shared/live/live_comments_signalr_service.dart';
+import 'package:camel_market/util/constants/app_strings.dart';
 
 import 'live_comments_state.dart';
 
@@ -90,11 +91,28 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
     emit(state.copyWith(status: LiveCommentsStatus.sending, clearError: true));
 
     try {
-      await DioClient().request(
+      final result = await DioClient().request<Map<String, dynamic>>(
         path: 'LiveStreams/Comment',
         method: 'POST',
         data: {"liveStream_Id": _liveStreamId!, "message": message},
       );
+
+      if (!result.isSuccess) {
+        // e.g. 403 "التعليق على هذا البث متاح لمستخدمي الكويت فقط": shown as
+        // it is; the text stays in the field.
+        emit(
+          state.copyWith(
+            status: LiveCommentsStatus.connected,
+            errorMessage:
+                result.isNoInternet
+                    ? AppStrings.noInternet
+                    : (result.messageAsString.isNotEmpty
+                        ? result.messageAsString
+                        : AppStrings.happenedError),
+          ),
+        );
+        return;
+      }
 
       emit(
         state.copyWith(

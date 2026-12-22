@@ -1,16 +1,19 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pinput/pinput.dart';
+import 'package:camel_market/core/data/response/country/country_response.dart';
+import 'package:camel_market/features/auth/widget/country_phone.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/managment/auth/auth_cubit.dart';
 import 'package:camel_market/managment/auth/auth_state.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
+import 'package:camel_market/util/phone_input_formatter.dart';
 import 'package:camel_market/util/route.dart';
 import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_form_faild.dart';
@@ -25,13 +28,36 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  static const String _kuwaitPrefix = '965';
-
   final _formKey = GlobalKey<FormState>();
   final _phoneController = TextEditingController();
 
-  String get _normalizedPhone =>
-      '+$_kuwaitPrefix${_phoneController.text.trim()}';
+  String get _normalizedPhone => _country.fullPhone(_phoneController.text);
+
+  @override
+  void initState() {
+    super.initState();
+    CountryService.instance.load().then((_) {
+      if (mounted) _setCountry(CountryService.instance.byId(_country.id));
+    });
+  }
+
+  Country _country = CountryService.instance.current;
+
+  void _setCountry(Country country) {
+    setState(() {
+      _country = country;
+      _phoneController.text = CountryPhoneInputFormatter.normalize(
+        _phoneController.text,
+        country,
+      );
+    });
+  }
+
+  Future<void> _pickCountry() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showCountryPicker(context, selected: _country);
+    if (picked != null && mounted) _setCountry(picked);
+  }
 
   @override
   void dispose() {
@@ -81,19 +107,26 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: ValidateWidget(
-                      validator: (_) => _validateKuwaitPhone(),
+                      validator:
+                          (_) => validateLocalPhone(
+                            _phoneController.text,
+                            _country,
+                          ),
                       child: CustomTextFormField(
                         label: AppStrings.phone,
-                        hint: '0',
+                        hint:
+                            _country.isKuwait
+                                ? '5XXXXXXX'
+                                : 'X' * _country.phoneLength,
                         keyboardType: TextInputType.phone,
                         controller: _phoneController,
-                        maxLength: 8,
+                        maxLength: _country.phoneLength,
                         textAlign: TextAlign.left,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(8),
-                        ],
-                        suffixIcon: const _KuwaitPhonePrefix(),
+                        inputFormatters: [CountryPhoneInputFormatter(_country)],
+                        suffixIcon: CountryPhonePrefix(
+                          country: _country,
+                          onTap: _pickCountry,
+                        ),
                       ),
                     ),
                   ),
@@ -121,20 +154,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         );
       },
     );
-  }
-
-  String? _validateKuwaitPhone() {
-    final phone = _phoneController.text.trim();
-    if (phone.isEmpty) {
-      return AppStrings.requiredInput;
-    }
-    if (phone.startsWith('0') || phone.startsWith('+')) {
-      return AppStrings.aktbAlrqmWithoutZeroWbdwn;
-    }
-    if (!RegExp(r'^[569]\d{7}$').hasMatch(phone)) {
-      return AppStrings.kuwaitiPhoneMustBe8DigitsAndStartWith569;
-    }
-    return null;
   }
 }
 
@@ -339,44 +358,5 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     );
   }
 
-  String _displayPhone(String phone) {
-    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.startsWith('965') && digits.length == 11) {
-      return '+965 ${digits.substring(3)}';
-    }
-    return phone;
-  }
-}
-
-class _KuwaitPhonePrefix extends StatelessWidget {
-  const _KuwaitPhonePrefix();
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox(
-        width: 78,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CustomText(
-              text: '+965',
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: AppColors.black,
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: Colors.grey.shade700,
-            ),
-            const SizedBox(width: 8),
-            Container(width: 1, height: 24, color: AppColors.border),
-          ],
-        ),
-      ),
-    );
-  }
+  String _displayPhone(String phone) => displayPhoneWithCode(phone);
 }

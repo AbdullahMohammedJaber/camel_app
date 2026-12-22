@@ -24,6 +24,7 @@ abstract class AuthDataSource {
     required String refreshToken,
   });
   Future<ApiResult<Map<String, dynamic>>> deleteMyAccount();
+  Future<ApiResult<Map<String, dynamic>>> getCountries();
   Future<ApiResult<Map<String, dynamic>>> vOtp({
     required String phone,
     required String code,
@@ -145,6 +146,14 @@ class AuthDataSourceImpl extends AuthDataSource {
     return await dioClient.request(
       path: ApiService.deleteMyAccount,
       method: 'POST',
+    );
+  }
+
+  @override
+  Future<ApiResult<Map<String, dynamic>>> getCountries() async {
+    return await dioClient.request(
+      path: ApiService.getCountries,
+      method: 'GET',
     );
   }
 

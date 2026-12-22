@@ -1,3 +1,4 @@
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/core/server/servise.dart';
@@ -18,7 +19,7 @@ class LiveCustomerDataSourceImpl extends LiveCustomerDataSource {
     return await dioClient.request(
       path: ApiService.getLives,
       method: 'GET',
-      queryParameters: query,
+      queryParameters: CountryService.instance.withBrowsingCountry(query),
     );
   }
 }

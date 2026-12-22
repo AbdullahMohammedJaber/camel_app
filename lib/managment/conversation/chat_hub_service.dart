@@ -1,3 +1,4 @@
+import 'package:camel_market/core/server/dio_helper.dart';
 import 'dart:async';
 
 import 'package:camel_market/core/data/response/chat/chat_response.dart';
@@ -33,7 +34,10 @@ class ChatHubService {
               '$baseUrl/chatHub',
               options: HttpConnectionOptions(
                 accessTokenFactory:
-                    accessToken != null ? () async => accessToken : null,
+                    accessToken != null
+                        ? () async =>
+                            await DioClient.freshAccessToken() ?? accessToken
+                        : null,
               ),
             )
             .withAutomaticReconnect()

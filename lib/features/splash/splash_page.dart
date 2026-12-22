@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/features/auth/account_rejected_screen.dart';
 import 'package:camel_market/features/auth/account_update_verification_files_screen.dart';
+import 'package:camel_market/features/country/choose_country_screen.dart';
 import 'package:camel_market/features/customer/root/root_customer_screen.dart';
 import 'package:camel_market/features/seller/root/root_seller_screen.dart';
 import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/enum.dart';
@@ -75,6 +77,9 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         } else {
           toRemoveAll(RootSellerScreen());
         }
+      } else if (!CountryService.instance.hasGuestCountry) {
+        // First launch as a guest: pick the country to browse.
+        toRemoveAll(const ChooseCountryScreen());
       } else {
         // Guest mode: browsing never requires an account.
         toRemoveAll(RootCustomerScreen());

@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/core/data/response/auction/auction_customer_response.dart';
 import 'package:camel_market/features/customer/auction/details_acution.dart';
 import 'package:camel_market/main.dart';
@@ -261,12 +262,24 @@ class _AuctionItemState extends State<AuctionItem> {
 
             SizedBox(height: hi * 0.01),
 
-            CustomText(
-              text: AppStrings.valueRS3(widget.auctionCustomer.currentPrice),
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.success,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Flexible(
+                  child: CustomText(
+                    text: AppStrings.valueRS3(
+                      widget.auctionCustomer.currentPrice,
+                    ),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.success,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: ApproxPrice(kwd: widget.auctionCustomer.currentPrice),
+                ),
+              ],
             ),
 
             const Spacer(),

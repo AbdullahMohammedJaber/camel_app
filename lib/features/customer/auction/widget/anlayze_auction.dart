@@ -1,6 +1,7 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
@@ -59,6 +60,7 @@ Widget anlayesAuctionSection({
                   fontWeight: FontWeight.w700,
                   color: AppColors.black,
                 ),
+                ApproxPrice(kwd: statrtPrice, fontSize: 11),
               ],
             ),
           ),
@@ -81,6 +83,7 @@ Widget anlayesAuctionSection({
                   fontWeight: FontWeight.w700,
                   color: AppColors.success,
                 ),
+                ApproxPrice(kwd: currentPrice, fontSize: 11),
               ],
             ),
           ),

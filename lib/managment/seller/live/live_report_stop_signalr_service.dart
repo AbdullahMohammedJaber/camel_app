@@ -1,3 +1,4 @@
+import 'package:camel_market/core/server/dio_helper.dart';
 import 'dart:async';
 
 import 'package:signalr_netcore/hub_connection.dart';
@@ -27,7 +28,10 @@ class LiveReportStopSignalrService {
               '$baseUrl/liveHub',
               options: HttpConnectionOptions(
                 accessTokenFactory:
-                    accessToken != null ? () async => accessToken : null,
+                    accessToken != null
+                        ? () async =>
+                            await DioClient.freshAccessToken() ?? accessToken
+                        : null,
               ),
             )
             .withAutomaticReconnect()

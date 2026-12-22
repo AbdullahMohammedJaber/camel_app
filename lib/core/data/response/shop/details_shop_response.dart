@@ -222,8 +222,10 @@ class ShopDetailsData {
   String? get displayName =>
       fullName ?? (_storeNameIsPhone ? null : storeName);
 
-  /// Phone to show: phoneNumber first, then a phone-like storeName.
-  String? get displayPhone => phone ?? (_storeNameIsPhone ? storeName : null);
+  /// Phone to show. Never taken from a phone-like storeName: the backend
+  /// sends phoneNumber null on purpose to guests and to users from another
+  /// country.
+  String? get displayPhone => phone;
 
   static DateTime? _parseServerDate(dynamic rawDate) {
     if (rawDate == null) return null;

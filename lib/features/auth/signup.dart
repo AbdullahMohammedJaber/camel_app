@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:camel_market/core/data/response/country/country_response.dart';
 import 'package:camel_market/features/auth/privacy_policy_screen.dart';
 import 'package:camel_market/features/auth/v_otp.dart';
+import 'package:camel_market/features/auth/widget/country_phone.dart';
 import 'package:camel_market/features/auth/widget/terms_privacy.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/managment/auth/auth_cubit.dart';
 import 'package:camel_market/managment/auth/auth_state.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/route.dart';
@@ -14,7 +17,7 @@ import 'package:camel_market/util/widgets/custom_button.dart';
 import 'package:camel_market/util/widgets/custom_form_faild.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/util/widgets/custom_validation.dart';
-import 'package:camel_market/util/kuwait_phone_input_formatter.dart';
+import 'package:camel_market/util/phone_input_formatter.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -24,8 +27,10 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  static const String _kuwaitPrefix = '965';
+  /// Chosen at signup and fixed afterwards (the backend never changes it).
+  Country _country = CountryService.instance.current;
 
+  final TextEditingController countryController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController =
@@ -38,10 +43,41 @@ class _SignupScreenState extends State<SignupScreen> {
   void initState() {
     context.read<AuthCubit>().resetAll();
     super.initState();
+    countryController.text = _countryLabel(_country);
+    CountryService.instance.load().then((_) {
+      if (!mounted) return;
+      // Same id, fresh phone rules / name from the server.
+      _setCountry(CountryService.instance.byId(_country.id));
+    });
+  }
+
+  String _countryLabel(Country country) =>
+      '${country.flag}  ${country.nameAr}'.trim();
+
+  void _setCountry(Country country) {
+    setState(() {
+      _country = country;
+      countryController.text = _countryLabel(country);
+      phoneController.text = CountryPhoneInputFormatter.normalize(
+        phoneController.text,
+        country,
+      );
+    });
+  }
+
+  Future<void> _pickCountry() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showCountryPicker(
+      context,
+      selected: _country,
+      note: AppStrings.countryFixedAfterSignup,
+    );
+    if (picked != null && mounted) _setCountry(picked);
   }
 
   @override
   void dispose() {
+    countryController.dispose();
     phoneController.dispose();
     passwordController.dispose();
     confirmPasswordController.dispose();
@@ -49,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
-  String get _normalizedPhone => _kuwaitPrefix + phoneController.text.trim();
+  String get _normalizedPhone => _country.fullPhone(phoneController.text);
 
   @override
   Widget build(BuildContext context) {
@@ -162,18 +198,45 @@ class _SignupScreenState extends State<SignupScreen> {
         ),
       ),
       const SizedBox(height: 15),
+      CustomTextFormField(
+        label: AppStrings.country,
+        controller: countryController,
+        readOnly: true,
+        onTap: _pickCountry,
+        borderRadius: 8,
+        suffixIcon: Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: Colors.grey.shade700,
+        ),
+      ),
+      const SizedBox(height: 6),
+      const CustomText(
+        text: AppStrings.countryFixedAfterSignup,
+        fontSize: 11,
+        fontWeight: FontWeight.w400,
+        color: AppColors.textSecondary,
+      ),
+      const SizedBox(height: 15),
       ValidateWidget(
-        validator: _validateKuwaitPhone,
+        validator:
+            (_) => validateLocalPhone(
+              phoneController.text,
+              _country,
+              strict: true,
+            ),
         child: CustomTextFormField(
           label: AppStrings.phone,
-          hint: '5XXXXXXX',
+          hint: _country.isKuwait ? '5XXXXXXX' : 'X' * _country.phoneLength,
           keyboardType: TextInputType.phone,
           controller: phoneController,
           borderRadius: 8,
-          maxLength: 8,
+          maxLength: _country.phoneLength,
           textAlign: TextAlign.left,
-          inputFormatters: [KuwaitPhoneInputFormatter()],
-          suffixIcon: const _KuwaitPhonePrefix(),
+          inputFormatters: [CountryPhoneInputFormatter(_country)],
+          suffixIcon: CountryPhonePrefix(
+            country: _country,
+            onTap: _pickCountry,
+          ),
         ),
       ),
       const SizedBox(height: 15),
@@ -240,50 +303,13 @@ class _SignupScreenState extends State<SignupScreen> {
         if (!_key.currentState!.validate()) return;
         FocusScope.of(context).unfocus();
         cubit.signupFunction(
-          phone: "+$_normalizedPhone",
+          phone: _normalizedPhone,
           password: passwordController.text,
           name: nameController.text.trim(),
+          countryId: _country.id,
         );
       },
     );
-  }
-
-  String? _validateKuwaitPhone(dynamic value) {
-    final phone = phoneController.text.trim();
-    if (phone.isEmpty) {
-      return AppStrings.requiredInput;
-    }
-    if (phone.contains(RegExp(r'\D'))) {
-      return AppStrings.numberPhoneMustAnYhtwyOnNumbersFqt;
-    }
-    if (phone.length != 8) {
-      return AppStrings.numberPhoneKuwaitiMustAnBeNumberNumbersWithoutPrefix;
-    }
-    if (phone.startsWith('0') || phone.startsWith('+')) {
-      return AppStrings.aktbAlrqmWithoutZeroInStartWbdwn;
-    }
-    if (phone.startsWith(_kuwaitPrefix)) {
-      return AppStrings.aktbAlrqmAlmhlyFqtWithoutMqdmhKuwaitNumber;
-    }
-    if (!RegExp(r'^[569]\d{7}$').hasMatch(phone)) {
-      return AppStrings.kuwaitiPhoneMustStartWith569;
-    }
-    if (RegExp(r'^(\d)\1{7}$').hasMatch(phone)) {
-      return AppStrings.numberPhoneNotValid;
-    }
-    const invalidSequences = {
-      '12345678',
-      '23456789',
-      '87654321',
-      '98765432',
-      '55555555',
-      '66666666',
-      '99999999',
-    };
-    if (invalidSequences.contains(phone)) {
-      return AppStrings.numberPhoneNotValid;
-    }
-    return null;
   }
 }
 
@@ -404,38 +430,5 @@ class _AccountTypeOption extends StatelessWidget {
       case SignupAccountType.stableOwner:
         return Icons.home_work_outlined;
     }
-  }
-}
-
-class _KuwaitPhonePrefix extends StatelessWidget {
-  const _KuwaitPhonePrefix();
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox(
-        width: 78,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CustomText(
-              text: '+965',
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: AppColors.black,
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: Colors.grey.shade700,
-            ),
-            const SizedBox(width: 8),
-            Container(width: 1, height: 24, color: AppColors.border),
-          ],
-        ),
-      ),
-    );
   }
 }

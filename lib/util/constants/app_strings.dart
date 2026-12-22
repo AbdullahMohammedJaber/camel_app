@@ -154,13 +154,13 @@ class AppStrings {
   static const String kuwait = 'الكويت';
   static const String notKnown = 'غير معروف';
   static const String highestPriceBid = 'أعلى سعر مزايدة';
-  static String valueRiyal(Object? value0) => '${value0} ريال';
+  static String valueRiyal(Object? value0) => '${value0} د.ك';
   static const String accept = 'قبول';
   static const String countAlmzaydat = 'عدد المزايدات';
   static const String priceStart = 'سعر البداية';
-  static String valueRS(Object? value0) => '${value0} ر.س';
+  static String valueRS(Object? value0) => '${value0} د.ك';
   static const String alsarCurrent = 'السعر الحالي';
-  static String valueRS2(Object? value0) => '${value0} ر.س';
+  static String valueRS2(Object? value0) => '${value0} د.ك';
   static String valueYValueSValueDValueTh(
     Object? value0,
     Object? value1,
@@ -168,7 +168,7 @@ class AppStrings {
     Object? value3,
   ) => '${value0}ي ${value1}س ${value2}د ${value3}ث';
   static const String ended = 'منتهي';
-  static String valueRS3(Object? value0) => '${value0} ر.س';
+  static String valueRS3(Object? value0) => '${value0} د.ك';
   static const String loginAuction = 'الدخول للمزاد';
   static const String loadingInitializingAuction = 'جاري تهيئة المزاد';
   static const String auctionActiveNow = 'المزاد نشط الآن';
@@ -187,7 +187,7 @@ class AppStrings {
       'انتظر الاتصال بغرفة المزايدة';
   static const String bid = 'زايد';
   static const String bidder = 'مزايد';
-  static String valueRiyal2(Object? value0) => '${value0} ريال';
+  static String valueRiyal2(Object? value0) => '${value0} د.ك';
   static const String historyAlmzaydat = 'سجل المزايدات';
   static String valueParticipant(Object? value0) => '${value0} مشارك';
   static const String ownerAuction = 'صاحب المزاد';
@@ -339,7 +339,7 @@ class AppStrings {
     Object? value2,
     Object? value3,
   ) => '${value0} يوم ${value1}:${value2}:${value3}';
-  static String valueRS4(Object? value0) => '${value0} ر.س';
+  static String valueRS4(Object? value0) => '${value0} د.ك';
   static const String manageAuction = 'إدارة للمزاد';
   static const String manageAuctions = 'إدارة المزادات';
   static const String addMzad = 'إضافة مزاد';
@@ -646,6 +646,28 @@ class AppStrings {
       'رقم الجوال الكويتي يجب أن يكون 8 أرقام ويبدأ بـ 5 أو 6 أو 9';
   static const String kuwaitiPhoneMustStartWith569 =
       'رقم الجوال الكويتي يجب أن يبدأ بـ 5 أو 6 أو 9';
+  static const String sessionExpired =
+      'انتهت جلستك، يرجى تسجيل الدخول مرة أخرى';
+  static const String chooseCountry = 'اختر الدولة';
+  static const String countryFixedAfterSignup =
+      'لا يمكن تغيير الدولة بعد إنشاء الحساب';
+  static const String writeLocalNumberWithoutCountryCode =
+      'اكتب الرقم المحلي فقط بدون مفتاح الدولة';
+  static String phoneMustBeDigits(Object? count) =>
+      'رقم الجوال يجب أن يكون $count أرقام بدون المفتاح';
+  static const String chooseYourCountry = 'اختر دولتك';
+  static const String chooseYourCountryHint =
+      'سنعرض لك الإعلانات والمزادات والمتاجر في دولتك، ويمكنك تغييرها لاحقاً من الصفحة الرئيسية';
+  static const String continueLabel = 'متابعة';
+  static const String browseOtherCountryNote =
+      'دولة حسابك لا تتغير، هذا فقط لتصفح إعلانات دولة أخرى';
+  static String browsingCountryBanner(Object? country) =>
+      'أنت تتصفح إعلانات $country';
+  static String backToCountry(Object? country) => 'العودة إلى $country';
+  static const String loginToSeeContactNumber =
+      'سجّل دخولك لعرض رقم التواصل';
+  static const String contactNumberSameCountryOnly =
+      'التواصل بالرقم متاح لمستخدمي نفس الدولة';
   static const String guestLoginCardTitle = 'سجّل دخولك الآن';
   static const String guestLoginCardSubtitle =
       'زايد، تابع البث المباشر وتواصل مع البائعين';
@@ -658,7 +680,7 @@ class AppStrings {
   static String otpSentToWhatsapp(Object? phone) =>
       'لقد أرسلنا رمزاً مكوناً من 6 أرقام إلى واتساب الرقم \u2066$phone\u2069';
   static String kwdAmount(Object? value) => '$value د.ك';
-  static String riyalAmount(Object? value) => '$value ريال';
+  static String riyalAmount(Object? value) => '$value د.ك';
   static String daysCount(Object? value) => '$value أيام';
   static String weeksCount(Object? value) => '$value أسابيع';
   static String monthsCount(Object? value) => '$value أشهر';

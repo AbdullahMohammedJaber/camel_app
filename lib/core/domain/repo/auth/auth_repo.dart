@@ -4,6 +4,7 @@ import 'package:camel_market/core/data/data_source/auth/auth_data_source.dart';
 import 'package:camel_market/core/data/response/auth/current_subscription_response.dart';
 import 'package:camel_market/core/data/response/auth/my_packages_response.dart';
 import 'package:camel_market/core/data/response/auth/subscription_plan_response.dart';
+import 'package:camel_market/core/data/response/country/country_response.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/util/storge/feature_plans_storage.dart';
 
@@ -30,6 +31,7 @@ abstract class AuthRepo {
     required String refreshToken,
   });
   Future<ApiResult<Map<String, dynamic>>> deleteMyAccount();
+  Future<ApiResult<List<Country>>> getCountries();
   Future<ApiResult<Map<String, dynamic>>> vOtp({
     required String phone,
     required String code,
@@ -262,6 +264,28 @@ class AuthRepoImpl extends AuthRepo {
         message: result.messageAsString,
         statusCode: result.statusCode,
         data: result.data,
+      );
+    }
+  }
+
+  @override
+  Future<ApiResult<List<Country>>> getCountries() async {
+    final result = await authDataSourceImpl.getCountries();
+    if (result.isSuccess) {
+      final countries = Country.listFromPayload(result.data);
+      if (countries.isEmpty) {
+        return ApiResult.failed(
+          message: result.messageAsString,
+          statusCode: result.statusCode,
+        );
+      }
+      return ApiResult.success(countries);
+    } else if (result.isNoInternet) {
+      return ApiResult.noInternet(message: AppStrings.noInternet);
+    } else {
+      return ApiResult.failed(
+        message: result.messageAsString,
+        statusCode: result.statusCode,
       );
     }
   }

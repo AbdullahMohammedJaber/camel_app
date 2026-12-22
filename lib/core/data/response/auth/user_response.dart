@@ -83,6 +83,10 @@ class Data {
   bool? canEditVerification;
   String? verificationRejectionReason;
 
+  /// The user's country, fixed at signup. Null for sessions from before
+  /// multi-country support until their first token refresh.
+  int? countryId;
+
   Data({
     this.accessToken,
     this.refreshToken,
@@ -98,6 +102,7 @@ class Data {
     this.verificationStatus,
     this.canEditVerification,
     this.verificationRejectionReason,
+    this.countryId,
   });
 
   factory Data.fromJson(Map<String, dynamic> json) => Data(
@@ -131,6 +136,7 @@ class Data {
         json["rejectReason"]?.toString() ??
         json["reject_Reason"]?.toString() ??
         json["reason"]?.toString(),
+    countryId: _readInt(json["countryId"] ?? json["country_Id"]),
   );
 
   UserVerificationStatus get verificationState =>
@@ -166,6 +172,7 @@ class Data {
     "canEditVerification": canEditVerification,
     "verificationRejectionReason": verificationRejectionReason,
     "rejectReason": verificationRejectionReason,
+    "countryId": countryId,
   };
 
   static int? _readInt(dynamic value) {

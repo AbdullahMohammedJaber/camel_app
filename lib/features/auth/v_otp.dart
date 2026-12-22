@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:pinput/pinput.dart';
+import 'package:camel_market/features/auth/widget/country_phone.dart';
 import 'package:camel_market/features/auth/login.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
@@ -223,11 +224,5 @@ class _VOtpScreenState extends State<VOtpScreen> {
     );
   }
 
-  String _displayPhone(String phone) {
-    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.startsWith('965') && digits.length == 11) {
-      return '+965 ${digits.substring(3)}';
-    }
-    return phone;
-  }
+  String _displayPhone(String phone) => displayPhoneWithCode(phone);
 }

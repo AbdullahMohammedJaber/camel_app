@@ -1,3 +1,4 @@
+import 'package:camel_market/core/server/dio_helper.dart';
 import 'dart:async';
 
 import 'package:camel_market/core/server/servise.dart';
@@ -44,7 +45,10 @@ class AuctionHubService {
               '${ApiService.url}/auctionHub',
               options: HttpConnectionOptions(
                 accessTokenFactory:
-                    accessToken != null ? () async => accessToken : null,
+                    accessToken != null
+                        ? () async =>
+                            await DioClient.freshAccessToken() ?? accessToken
+                        : null,
               ),
             )
             .withAutomaticReconnect()

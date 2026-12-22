@@ -13,6 +13,8 @@ class ApiService {
   static String getMyVerificationData = "Auth/GetMyVerificationData";
   static String submitVerification = "Auth/SubmitVerification";
   static String logout = "Auth/Logout";
+  static String refreshToken = "Auth/RefreshToken";
+  static String getCountries = "Auth/GetCountries";
   static String deleteMyAccount = "Auth/DeleteMyAccount";
   static String vOtp = "Auth/VerifyOtp";
   static String resendCode = "Auth/ResendOtp";

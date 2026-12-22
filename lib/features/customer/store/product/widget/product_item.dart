@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/core/data/response/product/product_customer_response.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
@@ -55,12 +56,20 @@ class ProductItem extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             SizedBox(height: hi * 0.007),
-            CustomText(
-              text: AppStrings.valueDAs(productCustomer.fixedPrice),
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.primary,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                Flexible(
+                  child: CustomText(
+                    text: AppStrings.valueDAs(productCustomer.fixedPrice),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(child: ApproxPrice(kwd: productCustomer.fixedPrice)),
+              ],
             ),
             SizedBox(height: hi * 0.007),
 

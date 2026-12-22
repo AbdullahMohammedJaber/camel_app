@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
@@ -80,6 +81,7 @@ class _AllShopsViewState extends State<_AllShopsView> {
                   arrowLift(context, 'كل الأسواق'),
                   SizedBox(height: hi * 0.02),
                   const Divider(thickness: 2, color: AppColors.border),
+                  const BrowsingCountryBanner(),
                   SizedBox(height: hi * 0.02),
                 ],
               ),

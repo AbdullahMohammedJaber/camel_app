@@ -1,3 +1,4 @@
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/core/server/servise.dart';
@@ -18,7 +19,7 @@ class ProductCustomerDataSourceImpl extends ProductCustomerDataSource {
     return dioClient.request(
       path: ApiService.products,
       method: 'GET',
-      queryParameters: quary,
+      queryParameters: CountryService.instance.withBrowsingCountry(quary),
     );
   }
 }

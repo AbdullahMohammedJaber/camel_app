@@ -19,6 +19,7 @@ import 'package:camel_market/managment/customer/auction/auction_hub_service.dart
 import 'package:camel_market/managment/customer/auction/auction_customer_cubit.dart';
 import 'package:camel_market/managment/seller/auction/filter_seller_auction_cubit.dart';
 import 'package:camel_market/managment/auth/auth_cubit.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/managment/category/category_cubit.dart';
 import 'package:camel_market/managment/conversation/chat_cubit.dart';
 import 'package:camel_market/managment/conversation/chat_hub_service.dart';
@@ -63,6 +64,9 @@ void main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   await GetStorage.init();
+
+  // Not awaited: the cached list (or Kuwait) is used until it answers.
+  CountryService.instance.load();
 
   runApp(
     DevicePreview(

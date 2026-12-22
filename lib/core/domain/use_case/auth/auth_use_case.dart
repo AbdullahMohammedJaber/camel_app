@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:camel_market/core/data/response/auth/current_subscription_response.dart';
 import 'package:camel_market/core/data/response/auth/my_packages_response.dart';
 import 'package:camel_market/core/data/response/auth/subscription_plan_response.dart';
+import 'package:camel_market/core/data/response/country/country_response.dart';
 import 'package:camel_market/core/domain/repo/auth/auth_repo.dart';
 import 'package:camel_market/core/server/result.dart';
 
@@ -55,6 +56,10 @@ class AuthUseCase {
 
   Future<ApiResult<Map<String, dynamic>>> callDeleteMyAccount() async {
     return await authRepoImpl.deleteMyAccount();
+  }
+
+  Future<ApiResult<List<Country>>> callGetCountries() async {
+    return await authRepoImpl.getCountries();
   }
 
   Future<ApiResult<Map<String, dynamic>>> callVotp({

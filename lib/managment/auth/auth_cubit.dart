@@ -272,12 +272,14 @@ class AuthCubit extends Cubit<AuthState> {
     required String phone,
     required String password,
     required String name,
+    required int countryId,
   }) async {
     final request = SignupRequestModel(
       fullName: name,
       phoneNumber: phone,
       password: password,
       roleName: state.selectedSignupAccountType.roleName,
+      countryId: countryId,
     );
 
     emit(

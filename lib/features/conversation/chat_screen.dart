@@ -559,7 +559,8 @@ class _SellerPhoneCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  hasPhone ? phone! : 'رقم البائع غير متوفر',
+                  // The backend hides the number from other countries.
+                  hasPhone ? phone! : AppStrings.contactNumberSameCountryOnly,
                   textAlign: TextAlign.right,
                   textDirection:
                       hasPhone ? TextDirection.ltr : TextDirection.rtl,

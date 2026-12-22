@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:camel_market/core/data/response/auth/user_response.dart';
 import 'package:camel_market/core/server/account_not_verified_handler.dart';
 import 'package:camel_market/core/server/result.dart';
 import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/features/auth/login.dart';
 import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/route.dart';
 import 'package:http/http.dart' as http;
@@ -36,8 +38,21 @@ class DioClient {
     String fileFieldName = 'files',
     String? debugLogLabel,
     Duration? timeout,
+
+    /// On HTTP 401, renew the session with Auth/RefreshToken and send the
+    /// request once more. False for the retry itself.
+    bool refreshOnUnauthorized = true,
   }) async {
+    // Renew ahead of time instead of waiting for the 401.
+    if (refreshOnUnauthorized &&
+        HelperAuth().getLogin() &&
+        !_isSessionPath(path) &&
+        _expiresSoon(_storedAccessToken)) {
+      await _renewSession(_storedAccessToken);
+    }
+
     final requestHeaders = _buildHeaders(headers, isMultipart: isMultipart);
+    final sentAccessToken = _storedAccessToken;
     final uri = _buildUri(path, queryParameters);
 
     try {
@@ -98,6 +113,29 @@ responseData: ${_valueToDebugString(responseData)}
         );
       }
 
+      // The access token lives minutes: renew it and send the request again.
+      if (response.statusCode == 401 &&
+          refreshOnUnauthorized &&
+          HelperAuth().getLogin() &&
+          !_isSessionPath(path) &&
+          await _renewSession(sentAccessToken)) {
+        return request<T>(
+          path: path,
+          method: method,
+          converter: converter,
+          queryParameters: queryParameters,
+          data: data,
+          headers: headers,
+          isMultipart: isMultipart,
+          files: files,
+          namedFiles: namedFiles,
+          fileFieldName: fileFieldName,
+          debugLogLabel: debugLogLabel,
+          timeout: timeout,
+          refreshOnUnauthorized: false,
+        );
+      }
+
       // Expired session: only bounce users who were logged in, never guests.
       if (_dataStatusCode(responseData) == 405 && HelperAuth().getLogin()) {
         toRemoveAll(LoginScreen());
@@ -106,7 +144,11 @@ responseData: ${_valueToDebugString(responseData)}
 
       // 403 = ACCOUNT_NOT_VERIFIED: open the verification / request status
       // screen. Skipped for guests so the login flow (403 = phone OTP) is kept.
-      if (response.statusCode == 403 && HelperAuth().getLogin()) {
+      // A country restriction ("… متاح لمستخدمي الكويت فقط") is a 403 too,
+      // but its message is shown by the caller as it is.
+      if (response.statusCode == 403 &&
+          HelperAuth().getLogin() &&
+          !_isCountryRestriction(responseData)) {
         AccountNotVerifiedHandler.open();
       }
 
@@ -134,6 +176,132 @@ error: $e
 ==========================================================''');
       return ApiResult.failed(message: 'Unexpected error', statusCode: 501);
     }
+  }
+
+  /// =======================
+  /// Session renewal
+  /// =======================
+
+  /// One renewal at a time: requests that get 401 together all wait for it.
+  static Future<bool>? _renewing;
+
+  static String? get _storedAccessToken =>
+      HelperAuth().getUser()?.data?.accessToken;
+
+  /// The stored access token, renewed first when it is about to expire.
+  /// For connections that carry the token themselves (SignalR hubs).
+  static Future<String?> freshAccessToken() async {
+    final token = _storedAccessToken;
+    if (HelperAuth().getLogin() && _expiresSoon(token)) {
+      await DioClient()._renewSession(token);
+    }
+    return _storedAccessToken;
+  }
+
+  /// Reads the JWT `exp` claim; false when it can't be read (the 401
+  /// fallback still covers that case).
+  static bool _expiresSoon(String? token) {
+    if (token == null || token.isEmpty) return false;
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return false;
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final exp = payload is Map ? payload['exp'] : null;
+      if (exp is! num) return false;
+      final expiry = DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000);
+      return DateTime.now().add(const Duration(seconds: 30)).isAfter(expiry);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Login, OTP and the refresh call itself never trigger a renewal.
+  static bool _isSessionPath(String path) {
+    final lower = path.toLowerCase();
+    return lower.startsWith(ApiService.refreshToken.toLowerCase()) ||
+        lower.startsWith(ApiService.login.toLowerCase()) ||
+        lower.startsWith(ApiService.vOtp.toLowerCase());
+  }
+
+  /// True when the request can be sent again with a fresh access token.
+  Future<bool> _renewSession(String? sentAccessToken) {
+    // Another request already renewed it while this one was in flight.
+    final current = _storedAccessToken;
+    if (current != null && current.isNotEmpty && current != sentAccessToken) {
+      return Future.value(true);
+    }
+    return _renewing ??= _refreshToken().whenComplete(() => _renewing = null);
+  }
+
+  Future<bool> _refreshToken() async {
+    final stored = HelperAuth().getUser();
+    final refreshToken = stored?.data?.refreshToken;
+    if (stored?.data == null || refreshToken == null || refreshToken.isEmpty) {
+      _endSession(null);
+      return false;
+    }
+
+    final uri = _buildUri(ApiService.refreshToken, {
+      'RefreshToken': refreshToken,
+    });
+    try {
+      final response = await _client
+          .post(uri, headers: _buildHeaders(null, isMultipart: false))
+          .timeout(_timeout);
+      final body = _decodeResponse(response);
+      _debugLog('RefreshToken', '''
+status: ${response.statusCode}
+response: ${_valueToDebugString(body)}''');
+
+      final payload = body is Map ? body['data'] : null;
+      final fresh =
+          payload is Map
+              ? Data.fromJson(Map<String, dynamic>.from(payload))
+              : null;
+      final accessToken =
+          fresh?.accessToken ??
+          (payload is Map ? payload['token']?.toString() : null);
+
+      if (response.statusCode == 200 &&
+          accessToken != null &&
+          accessToken.isNotEmpty) {
+        // The user logged out while the call was in flight.
+        if (!HelperAuth().getLogin()) return false;
+        final data = stored!.data!..accessToken = accessToken;
+        if (fresh?.refreshToken?.isNotEmpty ?? false) {
+          data.refreshToken = fresh!.refreshToken;
+        }
+        // Sessions from before multi-country support get it here.
+        if (fresh?.countryId != null) data.countryId = fresh!.countryId;
+        HelperAuth().setUser(stored);
+        return true;
+      }
+
+      // Refresh token refused (expired, revoked or rotated away).
+      if (response.statusCode == 400 ||
+          response.statusCode == 401 ||
+          response.statusCode == 403) {
+        _endSession(null);
+      }
+      return false;
+    } catch (e) {
+      // No internet / timeout: keep the session, the next call tries again.
+      _debugLog('RefreshToken', 'error: $e');
+      return false;
+    }
+  }
+
+  void _endSession(dynamic message) {
+    if (!HelperAuth().getLogin()) return;
+    HelperAuth().logoutUser();
+    toRemoveAll(LoginScreen());
+    final text = message?.toString().trim() ?? '';
+    showMessage(
+      text.isNotEmpty ? text : AppStrings.sessionExpired,
+      value: false,
+    );
   }
 
   Future<http.Response> _sendRequest({
@@ -334,6 +502,13 @@ files: ${request.files.map((file) => '${file.field}: ${file.filename}').toList()
   int? _dataStatusCode(dynamic data) {
     if (data is Map) return data['statusCode'] as int?;
     return null;
+  }
+
+  /// The backend's cross-country 403s (bidding, live comments, reviews) all
+  /// say "متاح لمستخدمي <الدولة> فقط".
+  static bool _isCountryRestriction(dynamic data) {
+    final message = data is Map ? data['message']?.toString() ?? '' : '';
+    return message.contains('لمستخدمي') && message.contains('فقط');
   }
 
   dynamic _dataMessage(dynamic data) {

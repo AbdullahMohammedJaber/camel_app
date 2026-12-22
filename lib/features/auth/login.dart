@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:camel_market/managment/auth/auth_cubit.dart';
+import 'package:camel_market/core/data/response/country/country_response.dart';
 import 'package:camel_market/managment/auth/auth_state.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 import 'package:camel_market/util/route.dart';
@@ -11,10 +13,11 @@ import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/features/auth/forgot_password.dart';
 import 'package:camel_market/features/customer/root/root_customer_screen.dart';
 import 'package:camel_market/features/auth/signup.dart';
+import 'package:camel_market/features/auth/widget/country_phone.dart';
 import 'package:camel_market/features/auth/widget/widget_auth.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/util/widgets/custom_validation.dart';
-import 'package:camel_market/util/kuwait_phone_input_formatter.dart';
+import 'package:camel_market/util/phone_input_formatter.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,18 +27,37 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  static const String _kuwaitPrefix = '965';
-
   @override
   void initState() {
     context.read<AuthCubit>().resetAll();
     super.initState();
+    CountryService.instance.load().then((_) {
+      if (mounted) _setCountry(CountryService.instance.byId(_country.id));
+    });
+  }
+
+  Country _country = CountryService.instance.current;
+
+  void _setCountry(Country country) {
+    setState(() {
+      _country = country;
+      phoneController.text = CountryPhoneInputFormatter.normalize(
+        phoneController.text,
+        country,
+      );
+    });
+  }
+
+  Future<void> _pickCountry() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showCountryPicker(context, selected: _country);
+    if (picked != null && mounted) _setCountry(picked);
   }
 
   TextEditingController phoneController = TextEditingController();
   TextEditingController passwordController = TextEditingController();
   final _key = GlobalKey<FormState>();
-  String get _normalizedPhone => _kuwaitPrefix + phoneController.text.trim();
+  String get _normalizedPhone => _country.fullPhone(phoneController.text);
 
   @override
   void dispose() {
@@ -64,29 +86,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: ValidateWidget(
-                      validator: (value) {
-                        final phone = phoneController.text.trim();
-                        if (phone.isEmpty) {
-                          return AppStrings.requiredInput;
-                        }
-                        if (phone.startsWith('0') || phone.startsWith('+')) {
-                          return AppStrings.aktbAlrqmWithoutZeroWbdwn;
-                        }
-                        if (!RegExp(r'^[569]\d{7}$').hasMatch(phone)) {
-                          return AppStrings
-                              .kuwaitiPhoneMustBe8DigitsAndStartWith569;
-                        }
-                        return null;
-                      },
+                      validator:
+                          (_) => validateLocalPhone(
+                            phoneController.text,
+                            _country,
+                          ),
                       child: CustomTextFormField(
                         label: AppStrings.phone,
-                        hint: '5XXXXXXX',
+                        hint:
+                            _country.isKuwait
+                                ? '5XXXXXXX'
+                                : 'X' * _country.phoneLength,
                         keyboardType: TextInputType.phone,
                         controller: phoneController,
-                        maxLength: 8,
+                        maxLength: _country.phoneLength,
                         textAlign: TextAlign.left,
-                        inputFormatters: [KuwaitPhoneInputFormatter()],
-                        suffixIcon: const _KuwaitPhonePrefix(),
+                        inputFormatters: [CountryPhoneInputFormatter(_country)],
+                        suffixIcon: CountryPhonePrefix(
+                          country: _country,
+                          onTap: _pickCountry,
+                        ),
                       ),
                     ),
                   ),
@@ -148,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onTap: () {
                         if (_key.currentState!.validate()) {
                           context.read<AuthCubit>().loginFunction(
-                            phone: "+$_normalizedPhone",
+                            phone: _normalizedPhone,
                             password: passwordController.text,
                           );
                         }
@@ -316,39 +335,6 @@ class _GuestButton extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _KuwaitPhonePrefix extends StatelessWidget {
-  const _KuwaitPhonePrefix();
-
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: SizedBox(
-        width: 78,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CustomText(
-              text: '+965',
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: AppColors.black,
-            ),
-            const SizedBox(width: 4),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: Colors.grey.shade700,
-            ),
-            const SizedBox(width: 8),
-            Container(width: 1, height: 24, color: AppColors.border),
-          ],
         ),
       ),
     );

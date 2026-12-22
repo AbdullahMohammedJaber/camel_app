@@ -11,13 +11,18 @@ Widget dataStore({
   String? city,
   String? whatsapp,
   String? description,
+
+  /// Shown when the backend hid both numbers (guest / other country).
+  Widget? hiddenContact,
 }) {
+  final hasContact = _hasValue(phone) || _hasValue(whatsapp);
   final rows = <Widget>[
     if (_hasValue(name))
       _infoRow(AppAssets.store, AppStrings.nameStore2, name!),
     if (_hasValue(phone))
       _infoRow(AppAssets.phone, AppStrings.numberPhone, phone!),
     if (_hasValue(whatsapp)) _infoRow(AppAssets.phone, 'واتساب : ', whatsapp!),
+    if (!hasContact && hiddenContact != null) hiddenContact,
     if (_hasValue(location))
       _infoRow(AppAssets.location, AppStrings.location, location!),
     if (_hasValue(city)) _infoRow(AppAssets.location, 'المدينة : ', city!),

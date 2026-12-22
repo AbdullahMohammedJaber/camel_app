@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/features/auth/login.dart';
 import 'package:camel_market/features/notification/notification_screen.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/managment/auth/helper.dart';
 import 'package:camel_market/managment/customer/profile/customer_profile_cubit.dart';
 import 'package:camel_market/util/enum.dart' show RequestStatus;
@@ -43,7 +44,20 @@ class _ItemTitleBarState extends State<ItemTitleBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (!HelperAuth().getLogin()) return const _GuestLoginCard();
+    if (!HelperAuth().getLogin()) {
+      // Guests pick the country they browse here (it becomes theirs).
+      return const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: BrowsingCountryChip(),
+          ),
+          SizedBox(height: 10),
+          _GuestLoginCard(),
+        ],
+      );
+    }
 
     final profile =
         context.watch<CustomerProfileCubit>().state.profileResponse?.data;
@@ -55,7 +69,7 @@ class _ItemTitleBarState extends State<ItemTitleBar> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          const _CountryChip(),
+          const BrowsingCountryChip(),
           const SizedBox(width: 10),
           Expanded(
             child: CustomText(
@@ -81,36 +95,6 @@ class _ItemTitleBarState extends State<ItemTitleBar> {
               color: Colors.transparent,
               child: Center(child: SvgPicture.asset(AppAssets.bell)),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kuwait flag + country name, shown to logged-in users.
-class _CountryChip extends StatelessWidget {
-  const _CountryChip();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const KuwaitFlag(width: 26),
-          const SizedBox(width: 8),
-          CustomText(
-            text: AppStrings.kuwait,
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppColors.primary,
           ),
         ],
       ),
@@ -217,68 +201,4 @@ class _GuestLoginCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Kuwait flag drawn in code (no image asset needed). Ratio 1:2.
-class KuwaitFlag extends StatelessWidget {
-  final double width;
-  const KuwaitFlag({super.key, this.width = 28});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(3),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.12),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: CustomPaint(
-          size: Size(width, width / 2),
-          painter: _KuwaitFlagPainter(),
-        ),
-      ),
-    );
-  }
-}
-
-class _KuwaitFlagPainter extends CustomPainter {
-  static const _green = Color(0xFF007A3D);
-  static const _red = Color(0xFFCE1126);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final stripe = h / 3;
-
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, stripe), Paint()..color = _green);
-    canvas.drawRect(
-      Rect.fromLTWH(0, stripe, w, stripe),
-      Paint()..color = Colors.white,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(0, stripe * 2, w, stripe),
-      Paint()..color = _red,
-    );
-
-    // Black trapezoid on the hoist (left) side, always left regardless of RTL.
-    final trapezoid =
-        Path()
-          ..moveTo(0, 0)
-          ..lineTo(w / 4, stripe)
-          ..lineTo(w / 4, stripe * 2)
-          ..lineTo(0, h)
-          ..close();
-    canvas.drawPath(trapezoid, Paint()..color = Colors.black);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -1,6 +1,7 @@
 // ignore_for_file: unused_element
 
 import 'package:flutter/material.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -91,6 +92,8 @@ class _AllAuctionsScreenState extends State<AllAuctionsScreen> {
                       SizedBox(height: hi * 0.03),
 
                       const Divider(thickness: 2, color: AppColors.border),
+
+                      const BrowsingCountryBanner(),
                     ],
                   ),
                 ),

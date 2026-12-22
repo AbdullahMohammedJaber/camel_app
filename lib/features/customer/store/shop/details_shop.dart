@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:camel_market/features/shared/widgets/empty_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:camel_market/core/data/response/shop/details_shop_response.dart';
 import 'package:camel_market/core/server/dio_helper.dart';
 import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/features/customer/auction/widget/auction_items.dart';
@@ -15,6 +16,7 @@ import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/enum.dart';
 import 'package:camel_market/features/customer/store/shop/widget/data_store_widget.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/features/customer/store/shop/widget/header_image_shop.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/util/widgets/error_screen.dart';
@@ -159,23 +161,7 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                       const SizedBox(width: 8),
                       _button(
                         AppAssets.chat,
-                        onTap: () {
-                          if (!requireLogin(context)) return;
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder:
-                                  (_) => ChatScreen(
-                                    sellerId: shop.userId,
-                                    entryType: ChatEntryType.fromProduct,
-                                    sellerName: shop.displayName ?? "",
-                                    sellerPhone: _cleanPhone(
-                                      shop.displayPhone ?? shop.whatsappNumber,
-                                    ),
-                                  ),
-                            ),
-                          );
-                        },
+                        onTap: () => _openChat(shop),
                         AppStrings.message,
                         AppColors.primary,
                       ),
@@ -191,6 +177,9 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
                     phone: shop.displayPhone,
                     whatsapp: shop.whatsappNumber,
                     description: shop.description,
+                    hiddenContact: HiddenContactNumber(
+                      onMessage: () => _openChat(shop),
+                    ),
                   ),
 
                   const SizedBox(height: 25),
@@ -256,6 +245,24 @@ class _DetailsShopScreenState extends State<DetailsShopScreen> {
           ),
         );
       },
+    );
+  }
+
+  void _openChat(ShopDetailsData shop) {
+    if (!requireLogin(context)) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder:
+            (_) => ChatScreen(
+              sellerId: shop.userId,
+              entryType: ChatEntryType.fromProduct,
+              sellerName: shop.displayName ?? "",
+              sellerPhone: _cleanPhone(
+                shop.displayPhone ?? shop.whatsappNumber,
+              ),
+            ),
+      ),
     );
   }
 

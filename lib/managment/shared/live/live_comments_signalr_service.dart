@@ -1,3 +1,4 @@
+import 'package:camel_market/core/server/dio_helper.dart';
 import 'dart:async';
 
 import 'package:camel_market/core/data/response/live/live_commint_model.dart';
@@ -30,7 +31,10 @@ class LiveCommentsService {
               '$baseUrl/liveHub',
               options: HttpConnectionOptions(
                 accessTokenFactory:
-                    accessToken != null ? () async => accessToken : null,
+                    accessToken != null
+                        ? () async =>
+                            await DioClient.freshAccessToken() ?? accessToken
+                        : null,
               ),
             )
             .withAutomaticReconnect()

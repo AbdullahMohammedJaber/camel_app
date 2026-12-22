@@ -7,6 +7,7 @@ import 'package:camel_market/core/server/servise.dart';
 import 'package:camel_market/managment/customer/auction/auction_customer_cubit.dart';
 import 'package:camel_market/managment/customer/auction/auction_customer_state.dart';
 import 'package:camel_market/managment/auth/helper.dart';
+import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/managment/customer/product/product_customer_cubit.dart';
 import 'package:camel_market/managment/customer/shop/shop_customer_cubit.dart';
 
@@ -20,6 +21,7 @@ import 'package:camel_market/features/customer/home/last_auctions.dart';
 import 'package:camel_market/features/customer/home/last_live_auction.dart';
 import 'package:camel_market/features/customer/home/new_product.dart';
 import 'package:camel_market/features/customer/home/random_ad_popup.dart';
+import 'package:camel_market/features/shared/widgets/country_widgets.dart';
 import 'package:camel_market/features/shared/widgets/subscription_access_gate.dart';
 import 'package:camel_market/main.dart';
 
@@ -40,9 +42,23 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
   final CategoryCubit _categoryCubit = CategoryCubit();
 
   @override
+  void initState() {
+    super.initState();
+    CountryService.instance.browsingRevision.addListener(_onCountryChanged);
+  }
+
+  @override
   void dispose() {
+    CountryService.instance.browsingRevision.removeListener(_onCountryChanged);
     _categoryCubit.close();
     super.dispose();
+  }
+
+  /// Another country picked on the chip (or back to the user's own):
+  /// every row is reloaded for it.
+  void _onCountryChanged() {
+    if (!mounted || !_initialized) return;
+    _loadData(refresh: true);
   }
 
   Future<void> _loadData({bool refresh = false}) async {
@@ -126,6 +142,8 @@ class _HomeScreenCustomerState extends State<HomeScreenCustomer> {
 
                 if (HelperAuth().getLogin())
                   Divider(color: AppColors.border, thickness: 1),
+
+                const BrowsingCountryBanner(),
 
                 SizedBox(height: hi * 0.03),
 
