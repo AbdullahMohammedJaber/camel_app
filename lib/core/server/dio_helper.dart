@@ -104,7 +104,7 @@ responseData: ${_valueToDebugString(responseData)}
 
       if (response.statusCode == 200) {
         final result =
-            converter != null ? converter(responseData) : responseData as T;
+            converter != null ? converter(responseData) : _castBody<T>(responseData);
 
         return ApiResult.success(
           result,
@@ -497,6 +497,24 @@ files: ${request.files.map((file) => '${file.field}: ${file.filename}').toList()
     } catch (_) {
       return utf8.decode(response.bodyBytes);
     }
+  }
+
+  /// Some endpoints (e.g. Notifications/SaveToken) answer 200 with an empty
+  /// or plain-text body. A bare `as T` then throws "type 'Null' is not a
+  /// subtype of type `Map<String, dynamic>`", so a map is built instead.
+  T _castBody<T>(dynamic data) {
+    if (data is T) return data;
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      if (map is T) return map as T;
+    }
+    if (data == null || data is String) {
+      final map = <String, dynamic>{
+        if (data is String && data.isNotEmpty) 'message': data,
+      };
+      if (map is T) return map as T;
+    }
+    return data as T;
   }
 
   int? _dataStatusCode(dynamic data) {

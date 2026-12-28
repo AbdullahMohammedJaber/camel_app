@@ -30,31 +30,39 @@ class NotificationService {
   Future<void> init() async {
     await _initLocalNotifications();
     final FirebaseMessaging messaging = FirebaseMessaging.instance;
-    await FirebaseMessaging.instance.requestPermission(
-      alert: true,
-      badge: true,
-      sound: true,
-      provisional: false,
-    );
+    // A failure here must not stop the listeners and the token sync below.
+    try {
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+      log("Notification permission: ${settings.authorizationStatus}");
 
-    await FirebaseMessaging.instance
-        .setForegroundNotificationPresentationOptions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
-    await messaging.setAutoInitEnabled(true);
+      await messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      await messaging.setAutoInitEnabled(true);
+    } catch (e) {
+      log("Notification permission request failed: $e");
+    }
 
     try {
+      _listenTokenRefresh();
+      _listenFCM();
+
       final fcmToken = await getFcmToken();
       if (fcmToken != null && fcmToken.isNotEmpty) {
         token = fcmToken;
+        // A user who was already logged in gets the token sent on every launch.
+        if (HelperAuth().getLogin()) await syncTokenWithServer();
       }
-
-      _listenTokenRefresh();
-
-      _listenFCM();
-    } catch (e) {}
+    } catch (e) {
+      log("Notification init failed: $e");
+    }
   }
 
   Future<String?> getFcmToken() async {
@@ -90,11 +98,21 @@ class NotificationService {
     return null;
   }
 
-  Future<void> syncTokenWithServer() async {
-    if (!HelperAuth().getLogin()) return;
+  Future<void>? _syncing;
 
+  /// Sends the device token to the server (logged-in users only). Calls made
+  /// while one is running (login, the subscription gate, launch) share it.
+  Future<void> syncTokenWithServer() {
+    if (!HelperAuth().getLogin()) return Future.value();
+    return _syncing ??= _sendToken().whenComplete(() => _syncing = null);
+  }
+
+  Future<void> _sendToken() async {
     final fcmToken = await getFcmToken();
-    if (fcmToken == null || fcmToken.isEmpty) return;
+    if (fcmToken == null || fcmToken.isEmpty) {
+      log("SaveToken skipped: no FCM token yet");
+      return;
+    }
 
     final result = await DioClient().request<Map<String, dynamic>>(
       method: 'POST',
@@ -105,7 +123,11 @@ class NotificationService {
       },
     );
 
-    result.handle(onSuccess: (_) {}, onFailed: (_, __) {}, onNoInternet: () {});
+    result.handle(
+      onSuccess: (_) => log("SaveToken sent"),
+      onFailed: (message, code) => log("SaveToken failed ($code): $message"),
+      onNoInternet: () => log("SaveToken: no internet"),
+    );
   }
 
   void _listenTokenRefresh() {
