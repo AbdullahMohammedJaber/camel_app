@@ -64,7 +64,7 @@ class _MarketTile extends StatelessWidget {
                         maxLines: 1,
                       ),
                       const SizedBox(height: 2),
-                      // Mixed Arabic and Latin: keep it left to right.
+                      // A Latin domain: keep it left to right.
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: CustomText(

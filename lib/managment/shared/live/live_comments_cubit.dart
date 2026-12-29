@@ -15,9 +15,17 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
 
   StreamSubscription<LiveCommentModel>? _commentSub;
   StreamSubscription<int>? _viewerCountSub;
+  StreamSubscription<Object?>? _liveEndedSub;
+  bool _closing = false;
 
-  String? _channelName;
   int? _liveStreamId;
+
+  /// Requests and hub events can still land after the screen is closed.
+  @override
+  void emit(LiveCommentsState state) {
+    if (_closing || isClosed) return;
+    super.emit(state);
+  }
 
   Future<void> connect({
     required String baseUrl,
@@ -29,53 +37,44 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
       state.copyWith(status: LiveCommentsStatus.connecting, clearError: true),
     );
 
-    _channelName = channelName;
     _liveStreamId = liveStreamId;
 
-    try {
-      await _service.connect(
-        baseUrl: baseUrl,
-        channelName: _channelName!,
-        accessToken: accessToken,
-      );
+    // Before connecting: the server sends the first viewer count while it is
+    // still answering JoinLive, and these streams don't replay.
+    _commentSub ??= _service.commentsStream.listen((comment) {
+      final updatedComments = List<LiveCommentModel>.from(state.comments)
+        ..add(comment);
 
-      await _commentSub?.cancel();
-      await _viewerCountSub?.cancel();
-
-      _commentSub = _service.commentsStream.listen((comment) {
-        final updatedComments = List<LiveCommentModel>.from(state.comments)
-          ..add(comment);
-
-        emit(
-          state.copyWith(
-            comments: updatedComments,
-            status: LiveCommentsStatus.connected,
-            clearError: true,
-          ),
-        );
-      });
-
-      _viewerCountSub = _service.viewerCountStream.listen((count) {
-        emit(
-          state.copyWith(
-            viewerCount: count,
-            status: LiveCommentsStatus.connected,
-            clearError: true,
-          ),
-        );
-      });
-
-      emit(
-        state.copyWith(status: LiveCommentsStatus.connected, clearError: true),
-      );
-    } catch (e) {
       emit(
         state.copyWith(
-          status: LiveCommentsStatus.error,
-          errorMessage: e.toString(),
+          comments: updatedComments,
+          status: LiveCommentsStatus.connected,
+          clearError: true,
         ),
       );
-    }
+    });
+
+    _viewerCountSub ??= _service.viewerCountStream.listen((count) {
+      emit(
+        state.copyWith(
+          viewerCount: count,
+          status: LiveCommentsStatus.connected,
+          clearError: true,
+        ),
+      );
+    });
+
+    _liveEndedSub ??= _service.liveEndedStream.listen((payload) {
+      emit(state.copyWith(isLiveEnded: true, liveEndedPayload: payload));
+    });
+
+    // Never throws: the service keeps retrying by itself.
+    await _service.connect(
+      baseUrl: baseUrl,
+      channelName: channelName,
+      accessToken: accessToken,
+    );
+    emit(state.copyWith(status: LiveCommentsStatus.connected));
   }
 
   void onMessageChanged(String value) {
@@ -84,6 +83,7 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
 
   Future<void> sendComment() async {
     if (_liveStreamId == null) return;
+    if (state.status == LiveCommentsStatus.sending) return;
     if (state.currentMessage.trim().isEmpty) return;
 
     final message = state.currentMessage.trim();
@@ -97,7 +97,11 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
         data: {"liveStream_Id": _liveStreamId!, "message": message},
       );
 
-      if (!result.isSuccess) {
+      // The API can also refuse with HTTP 200 and success: false.
+      if (!result.isSuccess || result.data?['success'] == false) {
+        final serverMessage = result.data?['message']?.toString() ?? '';
+        final message =
+            serverMessage.isNotEmpty ? serverMessage : result.messageAsString;
         // e.g. 403 "التعليق على هذا البث متاح لمستخدمي الكويت فقط": shown as
         // it is; the text stays in the field.
         emit(
@@ -106,9 +110,7 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
             errorMessage:
                 result.isNoInternet
                     ? AppStrings.noInternet
-                    : (result.messageAsString.isNotEmpty
-                        ? result.messageAsString
-                        : AppStrings.happenedError),
+                    : (message.isNotEmpty ? message : AppStrings.happenedError),
           ),
         );
         return;
@@ -125,7 +127,7 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
       emit(
         state.copyWith(
           status: LiveCommentsStatus.error,
-          errorMessage: e.toString(),
+          errorMessage: AppStrings.happenedError,
         ),
       );
     }
@@ -137,8 +139,10 @@ class LiveCommentsCubit extends Cubit<LiveCommentsState> {
 
   @override
   Future<void> close() async {
+    _closing = true;
     await _commentSub?.cancel();
     await _viewerCountSub?.cancel();
+    await _liveEndedSub?.cancel();
     await _service.dispose();
     return super.close();
   }

@@ -27,10 +27,7 @@ class SellerLiveFlowPage extends StatelessWidget {
       },
       child: BlocBuilder<SellerLiveCubit, SellerLiveState>(
         builder: (context, state) {
-          final isLiveScreen =
-              state.status == SellerLiveStatus.live && state.isJoined;
-
-          if (isLiveScreen) {
+          if (state.showsBroadcast) {
             return const SellerLiveBroadcastPage();
           }
 

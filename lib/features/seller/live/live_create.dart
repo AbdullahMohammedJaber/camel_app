@@ -157,9 +157,13 @@ class _LiveCreateViewState extends State<_LiveCreateView>
               final isInitializing = state.status == SellerLiveStatus.preparing;
               final isStarting = state.status == SellerLiveStatus.starting;
 
-              return Column(
+              final page = Column(
                 children: [
-                  arrowLift(context, AppStrings.readyLlbthLive),
+                  arrowLift(
+                    context,
+                    AppStrings.readyLlbthLive,
+                    onBack: () => Navigator.maybePop(context),
+                  ),
                   SizedBox(height: hi * 0.01),
                   const Divider(color: AppColors.border, thickness: 1),
                   SizedBox(height: hi * 0.02),
@@ -286,6 +290,9 @@ class _LiveCreateViewState extends State<_LiveCreateView>
                   ),
                 ],
               );
+
+              // Leaving now would pay for a live that never goes on air.
+              return PopScope(canPop: !isStarting, child: page);
             },
           ),
         ),

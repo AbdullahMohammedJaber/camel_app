@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:camel_market/core/data/response/live/all_live_response.dart';
 import 'package:camel_market/core/user_case_state/user_case_state.dart';
 import 'package:camel_market/features/seller/root/root_seller_screen.dart';
 import 'package:camel_market/features/seller/wallet/wallet_screen.dart';
+import 'package:camel_market/managment/shared/live/live_engine.dart';
 import 'package:camel_market/util/live_time_helper.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/permission_gate.dart';
@@ -16,10 +18,23 @@ import 'package:camel_market/util/route.dart';
 import 'live_seller_state.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 
+/// A live the server has opened (and charged for).
+typedef _OpenedLive = ({int id, String channelName, DateTime endsAt});
+
+/// Runs the seller's camera preview and live. In the background the camera and
+/// microphone are turned off (the system blocks them there anyway) while the
+/// live stays open, and they come back when the app is opened again.
 class SellerLiveCubit extends Cubit<SellerLiveState> {
-  SellerLiveCubit() : super(const SellerLiveState());
+  SellerLiveCubit() : super(const SellerLiveState()) {
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _setInBackground(true),
+      onResume: () => _setInBackground(false),
+    );
+  }
 
   static const String agoraAppId = 'c68262b115c240649848cb77aa42c49e';
+
+  late final AppLifecycleListener _lifecycle;
 
   RtcEngine? _engine;
   RtcEngine? get engine => _engine;
@@ -28,9 +43,25 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
   /// taps "end".
   Timer? _autoEndTimer;
 
+  /// Kept when joining fails after the server opened the live, so trying again
+  /// joins that one instead of paying for another.
+  _OpenedLive? _openedLive;
+
+  bool _inBackground = false;
+  bool _captureStopped = false;
+  Future<void> _captureWork = Future<void>.value();
+  bool _rejoining = false;
+  bool _closing = false;
+
+  /// Engine callbacks and requests can still land after the page is closed.
+  @override
+  void emit(SellerLiveState state) {
+    if (_closing || isClosed) return;
+    super.emit(state);
+  }
+
   void _scheduleAutoEnd() {
-    _autoEndTimer?.cancel();
-    _autoEndTimer = null;
+    _cancelAutoEnd();
 
     final endsAt = state.endsAt;
     if (endsAt == null) return;
@@ -60,6 +91,16 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
 
   void clearMessages() {
     emit(state.copyWith(clearError: true, clearSuccess: true));
+  }
+
+  void _fail(String message) {
+    emit(
+      state.copyWith(
+        status: SellerLiveStatus.error,
+        errorMessage: message,
+        clearSuccess: true,
+      ),
+    );
   }
 
   /// [interactive] is true only when the user just asked for the camera
@@ -96,73 +137,27 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
       }
 
       await disposeAgora();
-      _engine = createAgoraRtcEngine();
+      final engine = await LiveEngine.create(agoraAppId);
+      if (_closing) {
+        await LiveEngine.release(engine);
+        return;
+      }
+      _engine = engine;
+      _captureStopped = false;
+      _registerEvents(engine);
 
-      await _engine!.initialize(
-        const RtcEngineContext(
-          appId: agoraAppId,
-          channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-        ),
-      );
+      await engine.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
 
-      _engine!.registerEventHandler(
-        RtcEngineEventHandler(
-          onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
-            emit(
-              state.copyWith(
-                status: SellerLiveStatus.live,
-                isJoined: true,
-                channelName:
-                    connection.channelId?.isNotEmpty == true
-                        ? connection.channelId
-                        : state.channelName,
-                uid: connection.localUid,
-                successMessage: AppStrings.doneLoginToLiveStreamBnjah,
-                clearError: true,
-              ),
-            );
-            _scheduleAutoEnd();
-          },
-          onLeaveChannel: (RtcConnection connection, RtcStats stats) {
-            emit(
-              state.copyWith(
-                status: SellerLiveStatus.previewReady,
-                isJoined: false,
-                clearError: true,
-                clearSuccess: true,
-              ),
-            );
-          },
-          onError: (ErrorCodeType err, String msg) {
-            emit(
-              state.copyWith(
-                status: SellerLiveStatus.error,
-                errorMessage:
-                    'Agora error: ${err.name} ${msg.isNotEmpty ? "- $msg" : ""}',
-                clearSuccess: true,
-              ),
-            );
-          },
-          onConnectionStateChanged:
-              (
-                RtcConnection connection,
-                ConnectionStateType stateType,
-                ConnectionChangedReasonType reason,
-              ) {},
-        ),
-      );
+      await engine.enableVideo();
+      await engine.enableAudio();
+      await LiveEngine.setupAudio(engine, isViewer: false);
+      await engine.enableLocalVideo(true);
+      await engine.enableLocalAudio(true);
 
-      await _engine!.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      await engine.muteLocalVideoStream(!state.isCameraOn);
+      await engine.muteLocalAudioStream(!state.isMicOn);
 
-      await _engine!.enableVideo();
-      await _engine!.enableAudio();
-      await _engine!.enableLocalVideo(true);
-      await _engine!.enableLocalAudio(true);
-
-      await _engine!.muteLocalVideoStream(!state.isCameraOn);
-      await _engine!.muteLocalAudioStream(!state.isMicOn);
-
-      await _engine!.startPreview();
+      await engine.startPreview();
 
       emit(
         state.copyWith(
@@ -172,7 +167,10 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
           clearSuccess: true,
         ),
       );
-    } catch (_) {
+      // The app may have left the screen while the camera was starting.
+      unawaited(_syncCapture());
+    } catch (e) {
+      log('live seller: preview failed: $e');
       emit(
         state.copyWith(
           status: SellerLiveStatus.error,
@@ -183,26 +181,194 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     }
   }
 
-  Future<void> toggleCamera() async {
-    if (_engine == null) return;
+  void _registerEvents(RtcEngine engine) {
+    engine.registerEventHandler(
+      RtcEngineEventHandler(
+        onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+          if (state.isFinishing) return;
+          final isRejoin = state.isJoined;
+          emit(
+            state.copyWith(
+              status: SellerLiveStatus.live,
+              isJoined: true,
+              isReconnecting: false,
+              channelName:
+                  connection.channelId?.isNotEmpty == true
+                      ? connection.channelId
+                      : state.channelName,
+              uid: connection.localUid,
+              successMessage:
+                  isRejoin ? null : AppStrings.doneLoginToLiveStreamBnjah,
+              clearError: true,
+            ),
+          );
+          _scheduleAutoEnd();
+          unawaited(_syncCapture());
+        },
+        onRejoinChannelSuccess: (RtcConnection connection, int elapsed) {
+          emit(state.copyWith(isReconnecting: false));
+        },
+        onAudioRoutingChanged:
+            (int route) => LiveEngine.onAudioRouteChanged(_engine, route),
+        // Reported for recoverable problems too. Real failures arrive through
+        // onConnectionStateChanged or as an exception from joinChannel.
+        onError: (ErrorCodeType err, String msg) {
+          log('live seller: agora error ${err.name} $msg');
+        },
+        onConnectionStateChanged: (
+          RtcConnection connection,
+          ConnectionStateType stateType,
+          ConnectionChangedReasonType reason,
+        ) {
+          switch (stateType) {
+            case ConnectionStateType.connectionStateReconnecting:
+              emit(state.copyWith(isReconnecting: true));
+            case ConnectionStateType.connectionStateConnected:
+              emit(state.copyWith(isReconnecting: false));
+            case ConnectionStateType.connectionStateFailed:
+              _onConnectionFailed(reason);
+            default:
+              break;
+          }
+        },
+        onTokenPrivilegeWillExpire:
+            (RtcConnection connection, String token) => _renewToken(),
+        onRequestToken: (RtcConnection connection) => _renewToken(),
+      ),
+    );
+  }
 
-    final newValue = !state.isCameraOn;
+  void _onConnectionFailed(ConnectionChangedReasonType reason) {
+    log('live seller: connection failed: ${reason.name}');
+    if (_closing || state.isFinishing) return;
+
+    switch (reason) {
+      // Stopped by the server, or taken over from another phone. Joining
+      // again would only fight it.
+      case ConnectionChangedReasonType.connectionChangedBannedByServer:
+      case ConnectionChangedReasonType.connectionChangedSameUidLogin:
+        unawaited(_leaveStoppedLive());
+      default:
+        if (state.isJoined) {
+          unawaited(_rejoin());
+        } else if (state.status == SellerLiveStatus.starting) {
+          _fail(AppStrings.happenedErrorAthnaStartLiveStream);
+        }
+    }
+  }
+
+  Future<void> _leaveStoppedLive() async {
+    if (!await stopBroadcast()) return;
+    showMessage(AppStrings.endedLiveStreamLive, value: true);
+    toRemoveAll(RootSellerScreen());
+  }
+
+  /// The SDK gave up on the connection (token expired, or offline for long):
+  /// join again with a new token, until it works or the live's time is up.
+  Future<void> _rejoin() async {
+    if (_rejoining) return;
+    _rejoining = true;
+    emit(state.copyWith(isReconnecting: true));
 
     try {
-      await _engine!.muteLocalVideoStream(!newValue);
-
-      if (state.isJoined) {
-        await _engine!.updateChannelMediaOptions(
-          ChannelMediaOptions(
-            clientRoleType: ClientRoleType.clientRoleBroadcaster,
-            publishCameraTrack: newValue,
-            publishMicrophoneTrack: state.isMicOn,
-            autoSubscribeAudio: true,
-            autoSubscribeVideo: true,
-          ),
-        );
+      while (true) {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        final engine = _engine;
+        if (_closing || state.isFinishing || engine == null) return;
+        try {
+          await LiveEngine.attempt('leaveChannel', engine.leaveChannel);
+          await _joinChannel(state.channelName!);
+          return;
+        } catch (e) {
+          log('live seller: rejoin failed: $e');
+        }
       }
+    } finally {
+      _rejoining = false;
+    }
+  }
 
+  /// Without this the live is cut when its token expires.
+  Future<void> _renewToken() async {
+    final channelName = state.channelName;
+    if (_closing || state.isFinishing || channelName == null) return;
+
+    try {
+      final credentials = await LiveToken.fetch(channelName);
+      await _engine?.renewToken(credentials.token);
+      emit(state.copyWith(token: credentials.token));
+    } catch (e) {
+      // When the token does expire, the connection fails and _rejoin runs.
+      log('live seller: renew token failed: $e');
+    }
+  }
+
+  ChannelMediaOptions _channelOptions() => ChannelMediaOptions(
+    clientRoleType: ClientRoleType.clientRoleBroadcaster,
+    publishCameraTrack: state.isCameraOn,
+    publishMicrophoneTrack: state.isMicOn,
+    autoSubscribeAudio: true,
+    autoSubscribeVideo: true,
+  );
+
+  void _setInBackground(bool value) {
+    if (_inBackground == value) return;
+    _inBackground = value;
+
+    if (!value && state.isJoined) {
+      // Timers don't run while iOS keeps the app suspended.
+      _scheduleAutoEnd();
+      if (!state.isFinishing) showMessage(AppStrings.liveResumed, value: true);
+    }
+    unawaited(_syncCapture());
+  }
+
+  /// Turns the camera and microphone off in the background and back on after.
+  /// Runs one at a time, so quick app switches end in the right state.
+  Future<void> _syncCapture() =>
+      _captureWork = _captureWork.then((_) => _applyCapture());
+
+  Future<void> _applyCapture() async {
+    final engine = _engine;
+    if (engine == null || _captureStopped == _inBackground) return;
+    final stop = _inBackground;
+    _captureStopped = stop;
+
+    await LiveEngine.attempt(
+      'enableLocalAudio',
+      () => engine.enableLocalAudio(!stop),
+    );
+    await LiveEngine.attempt(
+      'enableLocalVideo',
+      () => engine.enableLocalVideo(!stop),
+    );
+    if (stop) return;
+
+    await LiveEngine.attempt('startPreview', engine.startPreview);
+    // Turning capture back on doesn't undo or redo the seller's own mutes.
+    await LiveEngine.attempt(
+      'muteLocalVideoStream',
+      () => engine.muteLocalVideoStream(!state.isCameraOn),
+    );
+    await LiveEngine.attempt(
+      'muteLocalAudioStream',
+      () => engine.muteLocalAudioStream(!state.isMicOn),
+    );
+    if (state.isJoined) {
+      await LiveEngine.attempt(
+        'updateChannelMediaOptions',
+        () => engine.updateChannelMediaOptions(_channelOptions()),
+      );
+    }
+  }
+
+  Future<void> toggleCamera() async {
+    final engine = _engine;
+    if (engine == null) return;
+
+    final newValue = !state.isCameraOn;
+    try {
+      await engine.muteLocalVideoStream(!newValue);
       emit(
         state.copyWith(
           isCameraOn: newValue,
@@ -210,64 +376,37 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
           clearSuccess: true,
         ),
       );
+      if (state.isJoined) {
+        await engine.updateChannelMediaOptions(_channelOptions());
+      }
     } catch (_) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.failedChangeHalhCamera,
-          clearSuccess: true,
-        ),
-      );
+      emit(state.copyWith(errorMessage: AppStrings.failedChangeHalhCamera));
     }
   }
 
   Future<void> toggleMic() async {
-    if (_engine == null) return;
+    final engine = _engine;
+    if (engine == null) return;
 
     final newValue = !state.isMicOn;
-
     try {
-      await _engine!.muteLocalAudioStream(!newValue);
-
-      if (state.isJoined) {
-        await _engine!.updateChannelMediaOptions(
-          ChannelMediaOptions(
-            clientRoleType: ClientRoleType.clientRoleBroadcaster,
-            publishCameraTrack: state.isCameraOn,
-            publishMicrophoneTrack: newValue,
-            autoSubscribeAudio: true,
-            autoSubscribeVideo: true,
-          ),
-        );
-      }
-
+      await engine.muteLocalAudioStream(!newValue);
       emit(
         state.copyWith(isMicOn: newValue, clearError: true, clearSuccess: true),
       );
+      if (state.isJoined) {
+        await engine.updateChannelMediaOptions(_channelOptions());
+      }
     } catch (_) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.failedChangeHalhAlmayk,
-          clearSuccess: true,
-        ),
-      );
+      emit(state.copyWith(errorMessage: AppStrings.failedChangeHalhAlmayk));
     }
   }
 
   Future<void> switchCamera() async {
-    if (_engine == null) return;
-
     try {
-      await _engine!.switchCamera();
+      await _engine?.switchCamera();
     } catch (_) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.failedTbdylCamera,
-          clearSuccess: true,
-        ),
-      );
+      emit(state.copyWith(errorMessage: AppStrings.failedTbdylCamera));
     }
   }
 
@@ -276,35 +415,17 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     required int featurePlanId,
     Duration duration = kDefaultLiveDuration,
   }) async {
+    if (state.status == SellerLiveStatus.starting) return;
     if (!state.isPreviewReady || _engine == null) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.lmIsPrepareAlmaaynhYet,
-          clearSuccess: true,
-        ),
-      );
+      _fail(AppStrings.lmIsPrepareAlmaaynhYet);
       return;
     }
     if (state.title.trim().isEmpty) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.yrjaEnterTitleLiveStream,
-          clearSuccess: true,
-        ),
-      );
+      _fail(AppStrings.yrjaEnterTitleLiveStream);
       return;
     }
-
     if (state.description.trim().isEmpty) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.yrjaEnterWsfLiveStream,
-          clearSuccess: true,
-        ),
-      );
+      _fail(AppStrings.yrjaEnterWsfLiveStream);
       return;
     }
     emit(
@@ -316,109 +437,58 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
     );
 
     try {
-      final startResult = await UserCaseState().liveSellerUserCase.startLive(
-        describtion: state.description,
-        featurePlanId: featurePlanId,
-        title: state.title,
-      );
-
-      startResult.handle(
-        onSuccess: (startData) async {
-          final String channelName = startData['data']['channel_Name'];
-          final int id = startData['data']['live_Id'];
-          final DateTime endsAt =
-              parseLiveEndTime(startData['data']) ??
-              DateTime.now().add(duration);
-          final tokenResult = await UserCaseState().liveSellerUserCase.getToken(
-            channleName: channelName,
+      var live = _openedLive;
+      if (live == null || !live.endsAt.isAfter(DateTime.now())) {
+        final result = await UserCaseState().liveSellerUserCase.startLive(
+          describtion: state.description,
+          featurePlanId: featurePlanId,
+          title: state.title,
+        );
+        if (result.isNoInternet) {
+          throw const LiveException(AppStrings.noInternet);
+        }
+        if (!result.isSuccess) {
+          final message = result.messageAsString;
+          _fail(
+            message.isNotEmpty
+                ? message
+                : AppStrings.happenedErrorAthnaStartLiveStream,
           );
-
-          tokenResult.handle(
-            onSuccess: (tokenData) async {
-              final String token = (tokenData['token']['token']).toString();
-              final String liveId = (tokenData['token']['live_Id']).toString();
-              final String userId = (tokenData['token']['uid']).toString();
-
-              if (token.isEmpty) {
-                emit(
-                  state.copyWith(
-                    status: SellerLiveStatus.error,
-                    errorMessage: AppStrings.lmIsAstlamAltwknFromAlsyrfr,
-                    clearSuccess: true,
-                  ),
-                );
-                return;
-              }
-
-              emit(
-                state.copyWith(
-                  channelName: channelName,
-                  token: token,
-                  liveId: liveId,
-                  clearError: true,
-                  clearSuccess: true,
-                  id: id,
-                  endsAt: endsAt,
-                ),
-              );
-              await _engine!.joinChannel(
-                token: token,
-                channelId: channelName,
-                uid: int.parse(userId),
-                options: ChannelMediaOptions(
-                  clientRoleType: ClientRoleType.clientRoleBroadcaster,
-                  publishCameraTrack: state.isCameraOn,
-                  publishMicrophoneTrack: state.isMicOn,
-                  autoSubscribeAudio: true,
-                  autoSubscribeVideo: true,
-                ),
-              );
-            },
-            onFailed: (message, code) {
-              emit(
-                state.copyWith(
-                  status: SellerLiveStatus.error,
-                  errorMessage: message,
-                  clearSuccess: true,
-                ),
-              );
-            },
-          );
-        },
-        onFailed: (message, code) {
-          emit(
-            state.copyWith(
-              status: SellerLiveStatus.error,
-              errorMessage: message,
-              clearSuccess: true,
-            ),
-          );
-          if (code == 407) {
+          if (result.statusCode == 407 && context.mounted) {
             ToWithFade(context, WalletScreen());
           }
-        },
-      );
-    } catch (_) {
+          return;
+        }
+
+        final data = result.data!['data'];
+        live = (
+          id: data['live_Id'] as int,
+          channelName: data['channel_Name'].toString(),
+          endsAt: parseLiveEndTime(data) ?? DateTime.now().add(duration),
+        );
+        _openedLive = live;
+      }
+
       emit(
         state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.happenedErrorAthnaStartLiveStream,
-          clearSuccess: true,
+          id: live.id,
+          channelName: live.channelName,
+          endsAt: live.endsAt,
         ),
       );
+      await _joinChannel(live.channelName);
+    } on LiveException catch (e) {
+      _fail(e.message);
+    } catch (e) {
+      log('live seller: start failed: $e');
+      _fail(AppStrings.happenedErrorAthnaStartLiveStream);
     }
   }
 
   Future<void> joinExistingLive(LiveResponseItem live) async {
     final channelName = live.channelName?.trim();
     if (channelName == null || channelName.isEmpty) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: 'تعذر فتح البث، اسم القناة غير متوفر',
-          clearSuccess: true,
-        ),
-      );
+      _fail('تعذر فتح البث، اسم القناة غير متوفر');
       return;
     }
 
@@ -442,15 +512,10 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
 
       if (_engine == null || !state.isPreviewReady) {
         if (state.errorMessage == null || state.errorMessage!.isEmpty) {
-          emit(
-            state.copyWith(
-              status: SellerLiveStatus.error,
-              errorMessage:
-                  state.status == SellerLiveStatus.permissionDenied
-                      ? AppStrings.livePermissionNeeded
-                      : AppStrings.fshlInInitializingPreviewCamera,
-              clearSuccess: true,
-            ),
+          _fail(
+            state.status == SellerLiveStatus.permissionDenied
+                ? AppStrings.livePermissionNeeded
+                : AppStrings.fshlInInitializingPreviewCamera,
           );
         }
         return;
@@ -459,220 +524,118 @@ class SellerLiveCubit extends Cubit<SellerLiveState> {
       emit(
         state.copyWith(
           status: SellerLiveStatus.starting,
-          channelName: channelName,
-          liveId: live.id?.toString(),
-          id: live.id,
           clearError: true,
           clearSuccess: true,
         ),
       );
-
-      final tokenResult = await UserCaseState().liveSellerUserCase.getToken(
-        channleName: channelName,
-      );
-
-      tokenResult.handle(
-        onSuccess: (tokenData) async {
-          final String token = (tokenData['token']['token']).toString();
-          final String liveId = (tokenData['token']['live_Id']).toString();
-          final String userId = (tokenData['token']['uid']).toString();
-
-          if (token.isEmpty) {
-            emit(
-              state.copyWith(
-                status: SellerLiveStatus.error,
-                errorMessage: AppStrings.lmIsAstlamAltwknFromAlsyrfr,
-                clearSuccess: true,
-              ),
-            );
-            return;
-          }
-
-          emit(
-            state.copyWith(
-              channelName: channelName,
-              token: token,
-              liveId: liveId,
-              id: live.id,
-              clearError: true,
-              clearSuccess: true,
-            ),
-          );
-
-          await _engine!.joinChannel(
-            token: token,
-            channelId: channelName,
-            uid: int.tryParse(userId) ?? 0,
-            options: ChannelMediaOptions(
-              clientRoleType: ClientRoleType.clientRoleBroadcaster,
-              publishCameraTrack: state.isCameraOn,
-              publishMicrophoneTrack: state.isMicOn,
-              autoSubscribeAudio: true,
-              autoSubscribeVideo: true,
-            ),
-          );
-        },
-        onFailed: (message, code) {
-          emit(
-            state.copyWith(
-              status: SellerLiveStatus.error,
-              errorMessage: message,
-              clearSuccess: true,
-            ),
-          );
-        },
-        onNoInternet: () {
-          emit(
-            state.copyWith(
-              status: SellerLiveStatus.error,
-              errorMessage: AppStrings.noInternet,
-              clearSuccess: true,
-            ),
-          );
-        },
-      );
-    } catch (_) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.happenedErrorAthnaAlandmamLlbth,
-          clearSuccess: true,
-        ),
-      );
+      await _joinChannel(channelName);
+    } on LiveException catch (e) {
+      _fail(e.message);
+    } catch (e) {
+      log('live seller: join failed: $e');
+      _fail(AppStrings.happenedErrorAthnaAlandmamLlbth);
     }
   }
 
-  /// Called when the live's time is up: tells the server, drops the stream
-  /// and returns the seller home. Viewers see the host go offline and leave.
-  Future<void> endLiveOnTimeout() async {
-    _cancelAutoEnd();
-    if (isClosed ||
-        state.status == SellerLiveStatus.ending ||
-        state.status == SellerLiveStatus.ended) {
-      return;
-    }
+  Future<void> _joinChannel(String channelName) async {
+    final credentials = await LiveToken.fetch(channelName);
+    final engine = _engine;
+    if (_closing || state.isFinishing || engine == null) return;
 
     emit(
       state.copyWith(
+        channelName: channelName,
+        token: credentials.token,
+        liveId: credentials.liveId,
+      ),
+    );
+    await engine.joinChannel(
+      token: credentials.token,
+      channelId: channelName,
+      uid: credentials.uid,
+      options: _channelOptions(),
+    );
+  }
+
+  /// Takes the live off the air at once, before any request, so the camera and
+  /// microphone never outlast the seller's tap or the live's time.
+  /// Returns false when the live is already being ended.
+  Future<bool> stopBroadcast() async {
+    if (_closing || state.isFinishing) return false;
+    _cancelAutoEnd();
+    emit(
+      state.copyWith(
         status: SellerLiveStatus.ending,
+        isReconnecting: false,
         clearError: true,
         clearSuccess: true,
       ),
     );
-
-    // Stop broadcasting first so the stream ends on time even if the
-    // request below is slow or fails (the server may have ended it already).
     await disposeAgora();
-
-    try {
-      await UserCaseState().liveSellerUserCase.endLive(id: state.id);
-    } catch (_) {}
-
-    if (isClosed) return;
     emit(
       state.copyWith(
         status: SellerLiveStatus.ended,
         isJoined: false,
         isPreviewReady: false,
-        clearEndsAt: true,
-        clearError: true,
       ),
     );
+    return true;
+  }
 
+  /// Returns null once the server confirms, else the message to show.
+  Future<String?> _endOnServer() async {
+    try {
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        final result = await UserCaseState().liveSellerUserCase.endLive(
+          id: state.id,
+        );
+        if (result.isSuccess) return null;
+
+        final isOffline = result.isNoInternet || result.statusCode == 408;
+        if (!isOffline) {
+          final message = result.messageAsString;
+          return message.isNotEmpty
+              ? message
+              : AppStrings.happenedErrorAthnaInhaLiveStream;
+        }
+        if (attempt < 3) await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    } catch (e) {
+      log('live seller: end request failed: $e');
+    }
+    return AppStrings.liveEndNotConfirmed;
+  }
+
+  /// Called when the live's time is up. Viewers see the seller leave.
+  Future<void> endLiveOnTimeout() async {
+    if (!await stopBroadcast()) return;
+    // The server may have ended it already, so its answer doesn't matter.
+    await _endOnServer();
     showMessage(AppStrings.liveTimeEnded, value: true);
     toRemoveAll(RootSellerScreen());
   }
 
   Future<void> endLive() async {
-    _cancelAutoEnd();
-    emit(
-      state.copyWith(
-        status: SellerLiveStatus.ending,
-        clearError: true,
-        clearSuccess: true,
-      ),
-    );
+    if (!await stopBroadcast()) return;
 
-    try {
-      showBoatToast();
-      final result = await UserCaseState().liveSellerUserCase.endLive(
-        id: state.id,
-      );
-      result.handle(
-        onSuccess: (data) async {
-          if (_engine != null && state.isJoined) {
-            await _engine!.leaveChannel();
-          }
+    showBoatToast();
+    final error = await _endOnServer();
+    closeAllLoading();
 
-          await _engine?.muteLocalVideoStream(!state.isCameraOn);
-          await _engine?.muteLocalAudioStream(!state.isMicOn);
-          emit(
-            state.copyWith(
-              status: SellerLiveStatus.previewReady,
-              isJoined: false,
-              liveId: null,
-              channelName: null,
-              token: null,
-              uid: null,
-              successMessage: AppStrings.doneInhaLiveStream,
-              clearError: true,
-            ),
-          );
-          toRemoveAll(RootSellerScreen());
-        },
-      );
-    } catch (_) {
-      emit(
-        state.copyWith(
-          status: SellerLiveStatus.error,
-          errorMessage: AppStrings.happenedErrorAthnaInhaLiveStream,
-        ),
-      );
-    }
-  }
-
-  Future<void> leaveLiveStoppedByReports() async {
-    if (state.status == SellerLiveStatus.ending) return;
-    _cancelAutoEnd();
-
-    emit(
-      state.copyWith(
-        status: SellerLiveStatus.ending,
-        clearError: true,
-        clearSuccess: true,
-      ),
-    );
-
-    await disposeAgora();
-
-    emit(
-      state.copyWith(
-        status: SellerLiveStatus.ended,
-        isJoined: false,
-        isPreviewReady: false,
-        successMessage: AppStrings.doneInhaLiveStream,
-        clearError: true,
-      ),
-    );
-
+    showMessage(error ?? AppStrings.doneInhaLiveStream, value: error == null);
     toRemoveAll(RootSellerScreen());
   }
 
   Future<void> disposeAgora() async {
-    try {
-      if (_engine != null) {
-        if (state.isJoined) {
-          await _engine!.leaveChannel();
-        }
-        await _engine!.stopPreview();
-        await _engine!.release();
-      }
-      _engine = null;
-    } catch (_) {}
+    final engine = _engine;
+    _engine = null;
+    if (engine != null) await LiveEngine.release(engine);
   }
 
   @override
   Future<void> close() async {
+    _closing = true;
+    _lifecycle.dispose();
     _cancelAutoEnd();
     await disposeAgora();
     return super.close();

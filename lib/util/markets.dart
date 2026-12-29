@@ -10,19 +10,19 @@ enum Market {
     name: AppStrings.marketSheepName,
     link: AppStrings.marketSheepLink,
     logo: AppAssets.marketSheepLogo,
-    websiteUrl: 'https://sheep.market/',
+    websiteUrl: 'https://sheep.market',
   ),
   horse(
     name: AppStrings.marketHorseName,
     link: AppStrings.marketHorseLink,
     logo: AppAssets.marketHorseLogo,
-    websiteUrl: 'https://horses.market/',
+    websiteUrl: 'https://horses.market',
   ),
   camel(
     name: AppStrings.marketCamelName,
     link: AppStrings.marketCamelLink,
     logo: AppAssets.marketCamelLogo,
-    websiteUrl: 'https://camel.market/',
+    websiteUrl: 'https://camel.market',
   );
 
   const Market({
@@ -34,7 +34,7 @@ enum Market {
 
   final String name;
 
-  /// Shown under the name, Arabic domain only.
+  /// Shown under the name: [websiteUrl] without the scheme.
   final String link;
   final String logo;
 

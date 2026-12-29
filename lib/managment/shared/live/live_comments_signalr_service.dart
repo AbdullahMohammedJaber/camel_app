@@ -1,13 +1,24 @@
-import 'package:camel_market/core/server/dio_helper.dart';
 import 'dart:async';
 
 import 'package:camel_market/core/data/response/live/live_commint_model.dart';
-import 'package:signalr_netcore/hub_connection.dart';
-import 'package:signalr_netcore/hub_connection_builder.dart';
-import 'package:signalr_netcore/http_connection_options.dart';
+import 'package:camel_market/managment/shared/live/live_hub_connection.dart';
 
 class LiveCommentsService {
-  HubConnection? _connection;
+  late final LiveHubConnection _hub = LiveHubConnection({
+    'ReceiveComment': (arguments) {
+      if (arguments == null || arguments.isEmpty) return;
+      _commentsController.add(LiveCommentModel.fromSignalRArguments(arguments));
+    },
+    'ViewerCountUpdated': (arguments) {
+      if (arguments == null || arguments.isEmpty) return;
+      _viewerCountController.add(_readViewerCount(arguments));
+    },
+    // The payload may hold the reason, e.g. too many reports.
+    'LiveEnded':
+        (arguments) => _liveEndedController.add(
+          arguments?.firstWhere((a) => a != null, orElse: () => null),
+        ),
+  });
 
   final StreamController<LiveCommentModel> _commentsController =
       StreamController<LiveCommentModel>.broadcast();
@@ -15,46 +26,22 @@ class LiveCommentsService {
   final StreamController<int> _viewerCountController =
       StreamController<int>.broadcast();
 
+  final StreamController<Object?> _liveEndedController =
+      StreamController<Object?>.broadcast();
+
   Stream<LiveCommentModel> get commentsStream => _commentsController.stream;
   Stream<int> get viewerCountStream => _viewerCountController.stream;
+  Stream<Object?> get liveEndedStream => _liveEndedController.stream;
 
   Future<void> connect({
     required String baseUrl,
     required String channelName,
     String? accessToken,
-  }) async {
-    await disconnect();
-
-    _connection =
-        HubConnectionBuilder()
-            .withUrl(
-              '$baseUrl/liveHub',
-              options: HttpConnectionOptions(
-                accessTokenFactory:
-                    accessToken != null
-                        ? () async =>
-                            await DioClient.freshAccessToken() ?? accessToken
-                        : null,
-              ),
-            )
-            .withAutomaticReconnect()
-            .build();
-
-    _connection!.on('ReceiveComment', (arguments) {
-      if (arguments == null || arguments.isEmpty) return;
-      _commentsController.add(LiveCommentModel.fromSignalRArguments(arguments));
-    });
-
-    _connection!.on('ViewerCountUpdated', (arguments) {
-      if (arguments == null || arguments.isEmpty) return;
-      final count = _readViewerCount(arguments);
-      _viewerCountController.add(count);
-    });
-
-    await _connection!.start();
-
-    await _connection!.invoke('JoinLive', args: [channelName]);
-  }
+  }) => _hub.connect(
+    baseUrl: baseUrl,
+    channelName: channelName,
+    accessToken: accessToken,
+  );
 
   int _readViewerCount(List<Object?> arguments) {
     final first = arguments.first;
@@ -83,16 +70,10 @@ class LiveCommentsService {
     return int.tryParse(first.toString()) ?? 0;
   }
 
-  Future<void> disconnect() async {
-    try {
-      await _connection?.stop();
-    } catch (_) {}
-    _connection = null;
-  }
-
   Future<void> dispose() async {
-    await disconnect();
+    await _hub.dispose();
     await _commentsController.close();
     await _viewerCountController.close();
+    await _liveEndedController.close();
   }
 }

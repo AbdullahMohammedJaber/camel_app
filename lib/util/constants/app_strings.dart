@@ -2,7 +2,7 @@
 
 class AppStrings {
   /////////// GENERAL ///////////////
-  static const String appName = 'سوق الإبل';
+  static const String appName = 'سوق الابل';
   static const String welcomeMessage = 'Welcome to Camel Market!';
   static const String arabicCommaSpace = '، ';
   static const String noInternet = 'لا يتوفر اتصال بالإنترنت';
@@ -98,14 +98,14 @@ class AppStrings {
   static const String openSettings = 'فتح الإعدادات';
   static const String cameraPermissionTitle = 'الوصول إلى الكاميرا';
   static const String cameraPermissionAdMessage =
-      'يستخدم التطبيق الكاميرا لتصوير الإبل والمنتجات عند إضافة إعلان أو مزاد.';
+      'يستخدم التطبيق الكاميرا لتصوير الابل والمنتجات عند إضافة إعلان أو مزاد.';
   static const String cameraPermissionProfileMessage =
       'يستخدم التطبيق الكاميرا لالتقاط صورة لملفك الشخصي أو متجرك.';
   static const String cameraPermissionIdentityMessage =
       'يستخدم التطبيق الكاميرا لتصوير وثيقة الهوية المطلوبة للتحقق من حسابك.';
   static const String livePermissionTitle = 'الكاميرا والميكروفون للبث';
   static const String livePermissionMessage =
-      'يستخدم التطبيق الكاميرا والميكروفون لبث فيديو مباشر بالصوت والصورة لعرض إبلك على المشترين.';
+      'يستخدم التطبيق الكاميرا والميكروفون لبث فيديو مباشر بالصوت والصورة لعرض ابلك على المشترين.';
   static const String permissionDisabledTitle = 'الإذن غير مفعّل';
   static const String cameraPermissionDisabledMessage =
       'الوصول إلى الكاميرا غير مفعّل لهذا التطبيق. يمكنك تفعيله من الإعدادات إذا رغبت.';
@@ -207,6 +207,13 @@ class AppStrings {
   static const String addComment = 'أضف تعليق...';
   static const String endedLiveStreamLive = 'انتهى البث المباشر';
   static const String liveTimeEnded = 'انتهى وقت البث، تم إيقافه تلقائيًا';
+  static const String liveReconnecting = 'جاري إعادة الاتصال بالبث...';
+  static const String liveHostAway =
+      'انقطع اتصال البائع مؤقتًا، بانتظار عودته...';
+  static const String liveHostVideoOff = 'أوقف البائع الفيديو مؤقتًا';
+  static const String liveResumed = 'تم استئناف البث';
+  static const String liveEndNotConfirmed =
+      'توقف البث على جهازك، لكن تعذر إبلاغ الخادم. افتحه من قائمة بثوثك وأنهِه مرة أخرى عند عودة الإنترنت';
   static const String loginLlbth = 'الدخول للبث';
   static const String changePasswordPassword = 'تغيير كلمة المرور';
   static const String aboutApp = 'عن التطبيق';
@@ -241,7 +248,7 @@ class AppStrings {
   static const String shuwaikh = 'الشويخ';
   static const String sulaibikhat = 'الصليبخات';
   static const String typeProduct = 'نوع المنتج';
-  static const String camels = 'ابل';
+  static const String camels = 'الابل';
   static const String accessories = 'إكسسوارات';
   static const String breed = 'السلالة';
   static const String alsar = 'السعر';
@@ -254,7 +261,7 @@ class AppStrings {
   static const String dAs = 'د.ك';
   static const String detailsAd = 'تفاصيل الإعلان';
   static const String searchAboutCamelsOrAccessories =
-      'ابحث عن ابل أو إكسسوارات';
+      'ابحث عن الابل أو إكسسوارات';
   static const String resultsAlbhth = 'نتائج البحث';
   static const String products = 'المنتجات';
   static const String fltrhProducts = 'فلترة المنتجات';
@@ -415,9 +422,9 @@ class AppStrings {
   static const String changeImageProfileProfile2 = 'تغيير صورة الملف الشخصي';
   static const String selectFromGallery2 = 'اختيار من المعرض';
   static const String camelMarketTitle = 'سوق الابل';
-  static const String wwwCamelMarket = 'www.ابل.com | www.camel.market';
+  static const String wwwCamelMarket = 'www.الابل.com | www.camel.market';
   static const String loadingAlthmyl = 'جاري التحميل';
-  static const String camelsAreBlessing = 'الإبل عز لأهلها';
+  static const String camelsAreBlessing = 'الابل عز لأهلها';
   static const String sydnaMhmd = 'سيدنا محمد ﷺ';
   // Splash badge "٠٪ عمولة البيع": the parts are styled separately.
   static const String commissionZero = '٠';
@@ -703,9 +710,9 @@ class AppStrings {
   static const String marketSheepName = 'سوق الغنم';
   static const String marketHorseName = 'سوق الخيل';
   static const String marketCamelName = 'سوق الابل';
-  static const String marketSheepLink = 'www.غنم.com';
-  static const String marketHorseLink = 'www.خيل.com';
-  static const String marketCamelLink = 'www.الابل.com';
+  static const String marketSheepLink = 'sheep.market';
+  static const String marketHorseLink = 'horses.market';
+  static const String marketCamelLink = 'camel.market';
 
   // Disable instantiation
   AppStrings._();

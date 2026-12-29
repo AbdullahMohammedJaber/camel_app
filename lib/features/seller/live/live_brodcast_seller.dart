@@ -12,11 +12,12 @@ import 'package:camel_market/managment/shared/live/live_comments_signalr_service
 import 'package:camel_market/managment/shared/live/live_comments_cubit.dart';
 import 'package:camel_market/managment/shared/live/live_comments_state.dart';
 
-import 'package:camel_market/managment/seller/live/live_report_stop_signalr_service.dart';
 import 'package:camel_market/managment/seller/live/live_seller_cubit.dart';
 import 'package:camel_market/managment/seller/live/live_seller_state.dart';
+import 'package:camel_market/features/seller/root/root_seller_screen.dart';
 import 'package:camel_market/util/message_flash.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
+import 'package:camel_market/util/route.dart';
 
 class SellerLiveBroadcastPage extends StatelessWidget {
   const SellerLiveBroadcastPage({super.key});
@@ -25,7 +26,10 @@ class SellerLiveBroadcastPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final sellerState = context.read<SellerLiveCubit>().state;
 
-    final liveStreamId = int.tryParse(sellerState.liveId.toString()) ?? 0;
+    final liveStreamId =
+        int.tryParse(sellerState.liveId.toString()) ??
+        int.tryParse(sellerState.id.toString()) ??
+        0;
     final channelName = sellerState.channelName ?? 'test1';
 
     return BlocProvider(
@@ -35,15 +39,13 @@ class SellerLiveBroadcastPage extends StatelessWidget {
             channelName: channelName,
             liveStreamId: liveStreamId,
           ),
-      child: _SellerLiveBroadcastView(channelName: channelName),
+      child: const _SellerLiveBroadcastView(),
     );
   }
 }
 
 class _SellerLiveBroadcastView extends StatefulWidget {
-  final String channelName;
-
-  const _SellerLiveBroadcastView({required this.channelName});
+  const _SellerLiveBroadcastView();
 
   @override
   State<_SellerLiveBroadcastView> createState() =>
@@ -51,37 +53,7 @@ class _SellerLiveBroadcastView extends StatefulWidget {
 }
 
 class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
-  final LiveReportStopSignalrService _reportStopService =
-      LiveReportStopSignalrService();
-
-  StreamSubscription<Object?>? _reportStopSub;
   bool _isHandlingReportedStop = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _reportStopSub = _reportStopService.stopStream.listen((payload) {
-      if (!mounted) return;
-      _handleReportedStop(context, payload);
-    });
-    _connectReportStopListener();
-  }
-
-  @override
-  void dispose() {
-    _reportStopSub?.cancel();
-    _reportStopService.dispose();
-    super.dispose();
-  }
-
-  Future<void> _connectReportStopListener() async {
-    try {
-      await _reportStopService.connect(
-        baseUrl: ApiService.url,
-        channelName: widget.channelName,
-      );
-    } catch (_) {}
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +69,16 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
             showMessage(state.errorMessage!, value: false);
             context.read<SellerLiveCubit>().clearMessages();
           },
+        ),
+        // Same connection as the comments: a second one in the group would be
+        // counted as a viewer.
+        BlocListener<LiveCommentsCubit, LiveCommentsState>(
+          listenWhen:
+              (previous, current) =>
+                  !previous.isLiveEnded && current.isLiveEnded,
+          listener:
+              (context, state) =>
+                  _handleReportedStop(context, state.liveEndedPayload),
         ),
         BlocListener<LiveCommentsCubit, LiveCommentsState>(
           listenWhen:
@@ -114,14 +96,14 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
         builder: (context, sellerState) {
           final cubit = context.read<SellerLiveCubit>();
 
-          return Scaffold(
+          final page = Scaffold(
             backgroundColor: Colors.black,
             body: SafeArea(
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: _LocalBroadcastView(
-                      engine: cubit.engine,
+                      engine: sellerState.isFinishing ? null : cubit.engine,
                       isCameraOn: sellerState.isCameraOn,
                     ),
                   ),
@@ -138,12 +120,16 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
                             _LiveBadge(
                               viewerCount: context
                                   .select<LiveCommentsCubit, int>(
-                                    (cubit) => cubit.state.viewerCount,
+                                    (cubit) => cubit.state.audienceCount,
                                   ),
                             ),
                             if (sellerState.endsAt != null) ...[
                               const SizedBox(height: 8),
                               _LiveRemainingTime(endsAt: sellerState.endsAt!),
+                            ],
+                            if (sellerState.isReconnecting) ...[
+                              const SizedBox(height: 8),
+                              const _ReconnectingBadge(),
                             ],
                           ],
                         ),
@@ -168,6 +154,16 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
               ),
             ),
           );
+
+          // Back must not leave the live open on the server with no seller.
+          return PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, _) {
+              if (didPop || sellerState.isFinishing) return;
+              _confirmEndLive(context, cubit);
+            },
+            child: page,
+          );
         },
       ),
     );
@@ -180,8 +176,11 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
     if (_isHandlingReportedStop) return;
     _isHandlingReportedStop = true;
 
-    final sellerCubit = context.read<SellerLiveCubit>();
     final message = _readLiveEndedMessage(payload);
+    // False when the seller (or the timer) is ending the live: the server's
+    // "live ended" is then only the answer to that, not a stop by reports.
+    final stopped = await context.read<SellerLiveCubit>().stopBroadcast();
+    if (!stopped || !context.mounted) return;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -195,7 +194,7 @@ class _SellerLiveBroadcastViewState extends State<_SellerLiveBroadcastView> {
           ),
     );
 
-    await sellerCubit.leaveLiveStoppedByReports();
+    toRemoveAll(RootSellerScreen());
   }
 
   String _readLiveEndedMessage(Object? payload) {
@@ -475,7 +474,10 @@ class _RightControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _CircleBtn(icon: Icons.close, onTap: () => _confirmEndLive(context)),
+        _CircleBtn(
+          icon: Icons.close,
+          onTap: () => _confirmEndLive(context, cubit),
+        ),
         const SizedBox(height: 12),
         _CircleBtn(
           icon:
@@ -497,37 +499,63 @@ class _RightControls extends StatelessWidget {
       ],
     );
   }
+}
 
-  Future<void> _confirmEndLive(BuildContext context) async {
-    final shouldLeave = await showGeneralDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: AppStrings.cancel,
-      barrierColor: Colors.black.withOpacity(0.62),
-      transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        return const _EndLiveConfirmationDialog();
-      },
-      transitionBuilder: (context, animation, secondaryAnimation, child) {
-        final curvedAnimation = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutBack,
-          reverseCurve: Curves.easeIn,
-        );
+Future<void> _confirmEndLive(
+  BuildContext context,
+  SellerLiveCubit cubit,
+) async {
+  final shouldLeave = await showGeneralDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: AppStrings.cancel,
+    barrierColor: Colors.black.withOpacity(0.62),
+    transitionDuration: const Duration(milliseconds: 260),
+    pageBuilder: (context, animation, secondaryAnimation) {
+      return const _EndLiveConfirmationDialog();
+    },
+    transitionBuilder: (context, animation, secondaryAnimation, child) {
+      final curvedAnimation = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutBack,
+        reverseCurve: Curves.easeIn,
+      );
 
-        return FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.88, end: 1).animate(curvedAnimation),
-            child: child,
-          ),
-        );
-      },
+      return FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.88, end: 1).animate(curvedAnimation),
+          child: child,
+        ),
+      );
+    },
+  );
+
+  if (shouldLeave == true) {
+    await cubit.endLive();
+  }
+}
+
+class _ReconnectingBadge extends StatelessWidget {
+  const _ReconnectingBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Text(
+        AppStrings.liveReconnecting,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
     );
-
-    if (shouldLeave == true) {
-      await cubit.endLive();
-    }
   }
 }
 

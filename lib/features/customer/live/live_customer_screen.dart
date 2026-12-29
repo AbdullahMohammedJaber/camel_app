@@ -74,31 +74,17 @@ class _LiveCustomerView extends StatefulWidget {
 }
 
 class _LiveCustomerViewState extends State<_LiveCustomerView> {
-  late final LiveCustomerCubit _liveCustomerCubit;
-  bool _closingAfterHostEnded = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _liveCustomerCubit = context.read<LiveCustomerCubit>();
-  }
-
-  @override
-  void dispose() {
-    _liveCustomerCubit.disposeEngine();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     return MultiBlocListener(
       listeners: [
-        BlocListener<LiveCustomerCubit, LiveCustomerState>(
-          listener: (context, state) {
-            if (state.errorMessage != null && state.errorMessage!.isNotEmpty) {
-              showMessage(state.errorMessage!, value: false);
-            }
-          },
+        BlocListener<LiveCommentsCubit, LiveCommentsState>(
+          listenWhen:
+              (previous, current) =>
+                  !previous.isLiveEnded && current.isLiveEnded,
+          listener:
+              (context, state) =>
+                  context.read<LiveCustomerCubit>().finishLive(),
         ),
         BlocListener<LiveCustomerCubit, LiveCustomerState>(
           listenWhen:
@@ -125,44 +111,37 @@ class _LiveCustomerViewState extends State<_LiveCustomerView> {
         builder: (context, state) {
           final cubit = context.read<LiveCustomerCubit>();
 
-          return WillPopScope(
-            onWillPop: () async {
-              await cubit.leaveLive();
-              return true;
-            },
-            child: Scaffold(
-              backgroundColor: Colors.black,
-              body: SafeArea(
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _buildBody(state, cubit)),
-                    Positioned(
-                      top: 12,
-                      left: 12,
-                      right: 12,
-                      child: _TopBar(
-                        liveStreamId: widget.liveStreamId,
-                        onBack: () async {
-                          await cubit.leaveLive();
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        },
-                      ),
+          // Leaving the page closes the cubit, which leaves the channel.
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: SafeArea(
+              child: Stack(
+                children: [
+                  Positioned.fill(child: _buildBody(state, cubit)),
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: _TopBar(
+                      liveStreamId: widget.liveStreamId,
+                      isSoundOn: state.isSoundOn,
+                      onSoundTap: cubit.toggleSound,
+                      onBack: () => Navigator.pop(context),
                     ),
-                    const Positioned(
-                      left: 12,
-                      right: 12,
-                      bottom: 78,
-                      child: _CommentsOverlay(),
-                    ),
-                    const Positioned(
-                      bottom: 10,
-                      left: 5,
-                      right: 5,
-                      child: LiveCommentInput(),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Positioned(
+                    left: 12,
+                    right: 12,
+                    bottom: 78,
+                    child: _CommentsOverlay(),
+                  ),
+                  const Positioned(
+                    bottom: 10,
+                    left: 5,
+                    right: 5,
+                    child: LiveCommentInput(),
+                  ),
+                ],
               ),
             ),
           );
@@ -171,17 +150,11 @@ class _LiveCustomerViewState extends State<_LiveCustomerView> {
     );
   }
 
-  Future<void> _closeAfterHostEnded(BuildContext context) async {
-    if (_closingAfterHostEnded) return;
-    _closingAfterHostEnded = true;
-
+  void _closeAfterHostEnded(BuildContext context) {
     showMessage(AppStrings.endedLiveStreamLive, value: true);
-    final navigator = Navigator.of(context);
-    final cubit = context.read<LiveCustomerCubit>();
-    await cubit.leaveLive();
-
-    if (!mounted) return;
-    navigator.maybePop();
+    // With a dialog or page open above the live, popping would close that one
+    // instead. The "live ended" view is waiting underneath.
+    if (ModalRoute.of(context)?.isCurrent ?? false) Navigator.pop(context);
   }
 
   Widget _buildBody(LiveCustomerState state, LiveCustomerCubit cubit) {
@@ -206,6 +179,15 @@ class _LiveCustomerViewState extends State<_LiveCustomerView> {
                 style: const TextStyle(color: Colors.white),
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                onPressed:
+                    () => cubit.initAndJoinAsAudience(
+                      id: state.id!,
+                      channelName: state.channelName!,
+                    ),
+                child: const Text(AppStrings.retryTryAgain),
+              ),
             ],
           ),
         ),
@@ -217,19 +199,68 @@ class _LiveCustomerViewState extends State<_LiveCustomerView> {
     }
 
     if (state.remoteUid != null && cubit.engine != null) {
-      return AgoraVideoView(
-        controller: VideoViewController.remote(
-          rtcEngine: cubit.engine!,
-          canvas: VideoCanvas(uid: state.remoteUid),
-          connection: RtcConnection(channelId: state.channelName),
-        ),
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          AgoraVideoView(
+            controller: VideoViewController.remote(
+              rtcEngine: cubit.engine!,
+              canvas: VideoCanvas(uid: state.remoteUid),
+              connection: RtcConnection(channelId: state.channelName),
+            ),
+          ),
+          // Covers the last frame, which stays frozen on the video view.
+          if (state.isReconnecting)
+            const _LiveNotice(text: AppStrings.liveReconnecting, isBusy: true)
+          else if (!state.isHostVideoOn)
+            const _LiveNotice(
+              text: AppStrings.liveHostVideoOff,
+              icon: Icons.videocam_off_outlined,
+            ),
+        ],
       );
     }
 
-    return const Center(
-      child: Text(
-        AppStrings.waitingStartVideoSeller,
-        style: TextStyle(color: Colors.white, fontSize: 16),
+    if (state.isReconnecting) {
+      return const _LiveNotice(text: AppStrings.liveReconnecting, isBusy: true);
+    }
+
+    return _LiveNotice(
+      text:
+          state.isHostAway
+              ? AppStrings.liveHostAway
+              : AppStrings.waitingStartVideoSeller,
+      isBusy: state.isHostAway,
+    );
+  }
+}
+
+/// A message in place of the video.
+class _LiveNotice extends StatelessWidget {
+  final String text;
+  final IconData? icon;
+  final bool isBusy;
+
+  const _LiveNotice({required this.text, this.icon, this.isBusy = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black87,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isBusy) const CircularProgressIndicator(color: Colors.white),
+            if (icon != null) Icon(icon, color: Colors.white70, size: 52),
+            const SizedBox(height: 14),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -237,9 +268,16 @@ class _LiveCustomerViewState extends State<_LiveCustomerView> {
 
 class _TopBar extends StatelessWidget {
   final int liveStreamId;
+  final bool isSoundOn;
+  final VoidCallback onSoundTap;
   final VoidCallback onBack;
 
-  const _TopBar({required this.liveStreamId, required this.onBack});
+  const _TopBar({
+    required this.liveStreamId,
+    required this.isSoundOn,
+    required this.onSoundTap,
+    required this.onBack,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +306,25 @@ class _TopBar extends StatelessWidget {
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
         ),
+        const SizedBox(width: 8),
+        const _ViewerCount(),
         const Spacer(),
+        InkWell(
+          onTap: onSoundTap,
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(.4),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isSoundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              color: Colors.white,
+              size: 22,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
         InkWell(
           onTap: () => showLiveReportDialog(context, liveStreamId),
           child: Container(
@@ -285,6 +341,41 @@ class _TopBar extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ViewerCount extends StatelessWidget {
+  const _ViewerCount();
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.select<LiveCommentsCubit, int>(
+      (cubit) => cubit.state.audienceCount,
+    );
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black.withOpacity(0.45),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.visibility_outlined, color: Colors.white, size: 16),
+          const SizedBox(width: 4),
+          Text(
+            // This viewer always counts, even before the server answers.
+            '${count < 1 ? 1 : count}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

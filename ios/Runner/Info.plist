@@ -9,7 +9,7 @@
 		<string>ar</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-	<string>سوق الإبل</string>
+	<string>سوق الابل</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>سوق الإبل</string>
+	<string>سوق الابل</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -33,11 +33,11 @@
 
 	<!-- Permissions -->
 	<key>NSCameraUsageDescription</key>
-	<string>يستخدم التطبيق الكاميرا لتصوير الإبل عند إضافة إعلان أو مزاد، ولتصوير وثيقة الهوية عند توثيق الحساب، ولبث الفيديو عندما تبدأ بثًا مباشرًا لعرض إبلك.</string>
+	<string>يستخدم التطبيق الكاميرا لتصوير الابل عند إضافة إعلان أو مزاد، ولتصوير وثيقة الهوية عند توثيق الحساب، ولبث الفيديو عندما تبدأ بثًا مباشرًا لعرض ابلك.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>يستخدم التطبيق الميكروفون لنقل صوتك فقط أثناء بث الفيديو المباشر الذي تبدأه لعرض إبلك على المشترين.</string>
+	<string>يستخدم التطبيق الميكروفون لنقل صوتك فقط أثناء بث الفيديو المباشر الذي تبدأه لعرض ابلك على المشترين.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>يستخدم التطبيق مكتبة الصور لتختار صور الإبل عند إضافة إعلان أو مزاد، أو صورة ملفك الشخصي، أو صورة وثيقة الهوية عند توثيق الحساب.</string>
+	<string>يستخدم التطبيق مكتبة الصور لتختار صور الابل عند إضافة إعلان أو مزاد، أو صورة ملفك الشخصي، أو صورة وثيقة الهوية عند توثيق الحساب.</string>
 
 	<!-- Push notifications -->
 	<key>UIBackgroundModes</key>

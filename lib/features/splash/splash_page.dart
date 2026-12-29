@@ -1,7 +1,6 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:camel_market/features/auth/account_rejected_screen.dart';
 import 'package:camel_market/features/auth/account_update_verification_files_screen.dart';
 import 'package:camel_market/features/country/choose_country_screen.dart';
@@ -12,10 +11,12 @@ import 'package:camel_market/managment/country/country_service.dart';
 import 'package:camel_market/util/constants/app_assets.dart';
 import 'package:camel_market/util/constants/app_colors.dart';
 import 'package:camel_market/util/enum.dart';
+import 'package:camel_market/util/markets.dart';
 import 'package:camel_market/util/route.dart';
 import 'package:camel_market/util/theme/font_manager.dart';
 import 'package:camel_market/util/widgets/custom_text.dart';
 import 'package:camel_market/features/auth/login.dart';
+import 'package:camel_market/features/splash/walking_camel.dart';
 import 'package:camel_market/main.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 
@@ -281,14 +282,28 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 SizedBox(height: hi * 0.008),
                                 // The link mixes Arabic and Latin: lay it out
                                 // left to right so it reads
-                                // www.ابل.com | www.camel.market.
-                                Directionality(
-                                  textDirection: TextDirection.ltr,
-                                  child: CustomText(
-                                    text: AppStrings.wwwCamelMarket,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.secondary,
+                                // www.الابل.com | www.camel.market. Tapping it
+                                // opens the market's website in the browser.
+                                Semantics(
+                                  link: true,
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: Market.current.open,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      child: Directionality(
+                                        textDirection: TextDirection.ltr,
+                                        child: CustomText(
+                                          text: AppStrings.wwwCamelMarket,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.secondary,
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -308,27 +323,14 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                   scale: _loadingScaleAnimation,
                   child: Column(
                     children: [
-                      TweenAnimationBuilder<double>(
-                        tween: Tween(begin: 0.0, end: 1.0),
-                        duration: const Duration(seconds: 2),
-                        builder: (context, value, child) {
-                          return Transform.rotate(
-                            angle: value * 2 * 3.14159,
-                            child: child,
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(15),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.primary.withOpacity(0.1),
-                          ),
-                          child: SvgPicture.asset(
-                            AppAssets.camelIcon,
-                            width: 60,
-                            height: 60,
-                          ),
+                      Container(
+                        padding: const EdgeInsets.all(15),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.primary.withOpacity(0.1),
                         ),
+                        // Drawn in code so the legs can walk.
+                        child: const WalkingCamel(),
                       ),
                       SizedBox(height: hi * 0.02),
                       CustomText(

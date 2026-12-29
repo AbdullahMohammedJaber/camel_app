@@ -1,167 +1,183 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:camel_market/core/user_case_state/user_case_state.dart';
-import 'package:camel_market/util/NavigatorObserver/Navigator_observe.dart';
+import 'package:camel_market/managment/shared/live/live_engine.dart';
 
 import 'live_customer_state.dart';
 import 'package:camel_market/util/constants/app_strings.dart';
 
+/// Watches one live. In the background the live is silenced and its video is
+/// not downloaded; it carries on by itself when the app is opened again.
 class LiveCustomerCubit extends Cubit<LiveCustomerState> {
-  LiveCustomerCubit() : super(const LiveCustomerState());
-
-  RtcEngine? _engine;
+  LiveCustomerCubit() : super(const LiveCustomerState()) {
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _setInBackground(true),
+      onResume: () => _setInBackground(false),
+    );
+  }
 
   static const String appId = 'c68262b115c240649848cb77aa42c49e';
 
+  /// How long a seller who dropped out (weak network, app in background) is
+  /// waited for before the live counts as ended.
+  static const Duration _hostReturnTimeout = Duration(minutes: 2);
+  static const int _maxRejoins = 10;
+
+  late final AppLifecycleListener _lifecycle;
+  RtcEngine? _engine;
+  Timer? _hostReturnTimer;
+  bool _inBackground = false;
+  bool _joining = false;
+  bool _rejoining = false;
+  int _rejoins = 0;
+  bool _closing = false;
+
+  RtcEngine? get engine => _engine;
+
+  bool get _finished => _closing || state.isLiveEnded;
+
+  /// Engine callbacks and requests can still land after the screen is closed.
+  @override
+  void emit(LiveCustomerState state) {
+    if (_closing || isClosed) return;
+    super.emit(state);
+  }
+
+  /// Also used by the "try again" button.
   Future<void> initAndJoinAsAudience({
     required String id,
     required String channelName,
   }) async {
-    try {
-      emit(
-        state.copyWith(
-          status: CustomerLiveStatus.loading,
-          id: id,
-          channelName: channelName,
-          clearError: true,
-          clearSuccess: true,
-        ),
-      );
-
-      await _initEngine();
-
-      emit(
-        state.copyWith(
-          status: CustomerLiveStatus.tokenLoading,
-          clearError: true,
-          clearSuccess: true,
-        ),
-      );
-
-      final tokenResult = await UserCaseState().liveSellerUserCase.getToken(
-        channleName: channelName,
-      );
-
-      tokenResult.handle(
-        onSuccess: (tokenData) async {
-          try {
-            final String token = (tokenData['token']['token']).toString();
-            final String liveId = (tokenData['token']['live_Id']).toString();
-            final String userId = (tokenData['token']['uid']).toString();
-
-            if (token.isEmpty) {
-              emit(
-                state.copyWith(
-                  status: CustomerLiveStatus.error,
-                  errorMessage: AppStrings.lmIsAstlamAltwknFromAlsyrfr,
-                  clearSuccess: true,
-                ),
-              );
-              return;
-            }
-
-            emit(
-              state.copyWith(
-                status: CustomerLiveStatus.joining,
-                channelName: channelName,
-                token: token,
-                liveId: liveId,
-                uid: int.tryParse(userId),
-                id: id,
-                clearError: true,
-                clearSuccess: true,
-              ),
-            );
-
-            await _engine!.joinChannel(
-              token: token,
-              channelId: channelName,
-              uid: int.tryParse(userId) ?? 0,
-              options: const ChannelMediaOptions(
-                clientRoleType: ClientRoleType.clientRoleAudience,
-                publishCameraTrack: false,
-                publishMicrophoneTrack: false,
-                autoSubscribeAudio: true,
-                autoSubscribeVideo: true,
-              ),
-            );
-          } catch (e, s) {
-            log('join audience error: $e');
-            log('$s');
-            emit(
-              state.copyWith(
-                status: CustomerLiveStatus.error,
-                errorMessage: AppStrings.happenedErrorAthnaAlandmamLlbth,
-                clearSuccess: true,
-              ),
-            );
-          }
-        },
-        onFailed: (message, code) {
-          emit(
-            state.copyWith(
-              status: CustomerLiveStatus.error,
-              errorMessage: message,
-              clearSuccess: true,
-            ),
-          );
-        },
-      );
-    } catch (e, s) {
-      log('initAndJoinAsAudience error: $e');
-      log('$s');
-      emit(
-        state.copyWith(
-          status: CustomerLiveStatus.error,
-          errorMessage: AppStrings.happenedErrorAthnaInitializingLiveAlmshahdh,
-          clearSuccess: true,
-        ),
-      );
-    }
-  }
-
-  Future<void> _initEngine() async {
-    if (_engine != null) return;
+    if (_joining || _closing) return;
+    _joining = true;
+    _rejoins = 0;
 
     emit(
       state.copyWith(
-        status: CustomerLiveStatus.engineInitializing,
+        status: CustomerLiveStatus.loading,
+        id: id,
+        channelName: channelName,
+        isJoined: false,
+        isReconnecting: false,
+        isHostAway: false,
+        clearRemoteUid: true,
+        clearError: true,
+        clearSuccess: true,
+      ),
+    );
+
+    try {
+      await _initEngine();
+      if (_finished) return;
+
+      emit(state.copyWith(status: CustomerLiveStatus.tokenLoading));
+      await _joinChannel(channelName);
+    } on LiveException catch (e) {
+      _fail(e.message);
+    } catch (e, s) {
+      log('initAndJoinAsAudience error: $e', stackTrace: s);
+      _fail(AppStrings.happenedErrorAthnaInitializingLiveAlmshahdh);
+    } finally {
+      _joining = false;
+    }
+  }
+
+  void _fail(String message) {
+    if (_finished) return;
+    _hostReturnTimer?.cancel();
+    emit(
+      state.copyWith(
+        status: CustomerLiveStatus.error,
+        errorMessage: message,
+        isJoined: false,
+        isReconnecting: false,
+        clearSuccess: true,
+      ),
+    );
+  }
+
+  Future<void> _joinChannel(String channelName) async {
+    final credentials = await LiveToken.fetch(channelName);
+    final engine = _engine;
+    if (_finished || engine == null) return;
+
+    emit(
+      state.copyWith(
+        // A rejoin keeps the live on screen.
+        status:
+            state.status == CustomerLiveStatus.joined
+                ? null
+                : CustomerLiveStatus.joining,
+        token: credentials.token,
+        liveId: credentials.liveId,
+        uid: credentials.uid,
         clearError: true,
       ),
     );
 
-    _engine = createAgoraRtcEngine();
-    await _engine!.initialize(
-      const RtcEngineContext(
-        appId: appId,
-        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+    await engine.joinChannel(
+      token: credentials.token,
+      channelId: channelName,
+      uid: credentials.uid,
+      options: const ChannelMediaOptions(
+        clientRoleType: ClientRoleType.clientRoleAudience,
+        publishCameraTrack: false,
+        publishMicrophoneTrack: false,
+        autoSubscribeAudio: true,
+        autoSubscribeVideo: true,
       ),
     );
+  }
 
-    await _engine!.enableVideo();
-    await _engine!.setClientRole(role: ClientRoleType.clientRoleAudience);
+  Future<void> _initEngine() async {
+    // A retry after a failed join starts from a clean engine.
+    await _releaseEngine();
+    emit(state.copyWith(status: CustomerLiveStatus.engineInitializing));
 
-    _engine!.registerEventHandler(
+    final engine = await LiveEngine.create(appId);
+    if (_closing) {
+      await LiveEngine.release(engine);
+      return;
+    }
+    _engine = engine;
+    _registerEvents(engine);
+
+    await engine.enableVideo();
+    await engine.setClientRole(role: ClientRoleType.clientRoleAudience);
+    await LiveEngine.setupAudio(engine, isViewer: true);
+  }
+
+  void _registerEvents(RtcEngine engine) {
+    engine.registerEventHandler(
       RtcEngineEventHandler(
         onJoinChannelSuccess: (RtcConnection connection, int elapsed) {
+          _rejoins = 0;
           emit(
             state.copyWith(
               status: CustomerLiveStatus.joined,
               isJoined: true,
+              isReconnecting: false,
               clearError: true,
             ),
           );
+          unawaited(_applyPlayback());
+        },
+        onRejoinChannelSuccess: (RtcConnection connection, int elapsed) {
+          emit(state.copyWith(isJoined: true, isReconnecting: false));
+          unawaited(_applyPlayback());
         },
         onUserJoined: (RtcConnection connection, int remoteUid, int elapsed) {
+          _hostReturnTimer?.cancel();
           emit(
             state.copyWith(
               remoteUid: remoteUid,
               status: CustomerLiveStatus.joined,
               isJoined: true,
-              isLiveEnded: false,
+              isHostAway: false,
+              isHostVideoOn: true,
               clearError: true,
             ),
           );
@@ -171,109 +187,186 @@ class LiveCustomerCubit extends Cubit<LiveCustomerState> {
           int remoteUid,
           UserOfflineReasonType reason,
         ) {
-          emit(
-            state.copyWith(
-              status: CustomerLiveStatus.liveEnded,
-              isLiveEnded: true,
-              isJoined: false,
-              clearRemoteUid: true,
-            ),
-          );
+          if (remoteUid != state.remoteUid) return;
+          if (reason == UserOfflineReasonType.userOfflineQuit) {
+            unawaited(finishLive());
+          } else {
+            _waitForHost();
+          }
         },
-        onLeaveChannel: (RtcConnection connection, RtcStats stats) {
-          emit(state.copyWith(isJoined: false, clearRemoteUid: true));
+        onUserMuteVideo: (RtcConnection connection, int remoteUid, bool muted) {
+          if (remoteUid != state.remoteUid) return;
+          emit(state.copyWith(isHostVideoOn: !muted));
         },
+        onRemoteVideoStateChanged: (
+          RtcConnection connection,
+          int remoteUid,
+          RemoteVideoState videoState,
+          RemoteVideoStateReason reason,
+          int elapsed,
+        ) {
+          if (remoteUid != state.remoteUid) return;
+          if (reason ==
+                  RemoteVideoStateReason.remoteVideoStateReasonRemoteMuted ||
+              reason ==
+                  RemoteVideoStateReason
+                      .remoteVideoStateReasonSdkInBackground) {
+            emit(state.copyWith(isHostVideoOn: false));
+          } else if (videoState == RemoteVideoState.remoteVideoStateDecoding) {
+            emit(state.copyWith(isHostVideoOn: true));
+          }
+        },
+        onAudioRoutingChanged:
+            (int route) => LiveEngine.onAudioRouteChanged(_engine, route),
+        // Reported for recoverable problems too. Real failures arrive through
+        // onConnectionStateChanged or as an exception from joinChannel.
         onError: (ErrorCodeType err, String msg) {
-          emit(
-            state.copyWith(
-              status: CustomerLiveStatus.error,
-              errorMessage:
-                  msg.isNotEmpty
-                      ? msg
-                      : AppStrings.happenedErrorInAgoraValue(err),
-              clearSuccess: true,
-            ),
-          );
+          log('live viewer: agora error ${err.name} $msg');
         },
         onConnectionStateChanged: (
           RtcConnection connection,
           ConnectionStateType stateType,
           ConnectionChangedReasonType reason,
         ) {
-          if (stateType == ConnectionStateType.connectionStateDisconnected) {
-            emit(state.copyWith(isJoined: false));
+          switch (stateType) {
+            case ConnectionStateType.connectionStateReconnecting:
+              emit(state.copyWith(isReconnecting: true));
+            case ConnectionStateType.connectionStateConnected:
+              emit(state.copyWith(isReconnecting: false));
+            case ConnectionStateType.connectionStateFailed:
+              _onConnectionFailed(reason);
+            default:
+              break;
           }
         },
-        onTokenPrivilegeWillExpire: (
-          RtcConnection connection,
-          String token,
-        ) async {
-          Navigator.pop(NavigationService.navigatorKey.currentContext!);
-          await renewToken();
-        },
+        onTokenPrivilegeWillExpire:
+            (RtcConnection connection, String token) => renewToken(),
+        onRequestToken: (RtcConnection connection) => renewToken(),
       ),
     );
   }
 
+  void _onConnectionFailed(ConnectionChangedReasonType reason) {
+    log('live viewer: connection failed: ${reason.name}');
+    if (_finished) return;
+
+    if (reason == ConnectionChangedReasonType.connectionChangedBannedByServer) {
+      unawaited(finishLive());
+    } else if (state.isJoined) {
+      unawaited(_rejoin());
+    } else {
+      _fail(AppStrings.happenedErrorAthnaAlandmamLlbth);
+    }
+  }
+
+  /// The SDK gave up on the connection (token expired, or offline for long):
+  /// join again with a new token.
+  Future<void> _rejoin() async {
+    if (_rejoining) return;
+    _rejoining = true;
+    emit(state.copyWith(isReconnecting: true));
+
+    try {
+      while (_rejoins < _maxRejoins) {
+        _rejoins++;
+        await Future<void>.delayed(const Duration(seconds: 3));
+        final engine = _engine;
+        if (_finished || engine == null) return;
+        try {
+          await LiveEngine.attempt('leaveChannel', engine.leaveChannel);
+          await _joinChannel(state.channelName!);
+          return;
+        } catch (e) {
+          log('live viewer: rejoin failed: $e');
+        }
+      }
+      _fail(AppStrings.happenedErrorAthnaAlandmamLlbth);
+    } finally {
+      _rejoining = false;
+    }
+  }
+
+  void _waitForHost() {
+    emit(state.copyWith(isHostAway: true, clearRemoteUid: true));
+    _hostReturnTimer?.cancel();
+    _hostReturnTimer = Timer(_hostReturnTimeout, finishLive);
+  }
+
+  /// The seller or the server ended the live.
+  Future<void> finishLive() async {
+    if (_finished) return;
+    _hostReturnTimer?.cancel();
+    emit(
+      state.copyWith(
+        status: CustomerLiveStatus.liveEnded,
+        isLiveEnded: true,
+        isJoined: false,
+        isReconnecting: false,
+        isHostAway: false,
+        clearRemoteUid: true,
+        clearError: true,
+      ),
+    );
+    // Released in close(), once its video view is off the screen.
+    final engine = _engine;
+    if (engine != null) {
+      await LiveEngine.attempt('leaveChannel', engine.leaveChannel);
+    }
+  }
+
+  void _setInBackground(bool value) {
+    if (_inBackground == value) return;
+    _inBackground = value;
+    unawaited(_applyPlayback());
+  }
+
+  Future<void> toggleSound() async {
+    emit(state.copyWith(isSoundOn: !state.isSoundOn));
+    await _applyPlayback();
+  }
+
+  Future<void> _applyPlayback() async {
+    final engine = _engine;
+    if (engine == null) return;
+
+    await LiveEngine.attempt(
+      'muteAllRemoteAudioStreams',
+      () => engine.muteAllRemoteAudioStreams(_inBackground || !state.isSoundOn),
+    );
+    await LiveEngine.attempt(
+      'muteAllRemoteVideoStreams',
+      () => engine.muteAllRemoteVideoStreams(_inBackground),
+    );
+    if (!_inBackground && state.isJoined) await LiveEngine.forceSpeaker(engine);
+  }
+
   Future<void> renewToken() async {
+    final channelName = state.channelName;
+    if (_finished || channelName == null || channelName.isEmpty) return;
+
     try {
-      if (state.channelName == null || state.channelName!.isEmpty) return;
-
-      final tokenResult = await UserCaseState().liveSellerUserCase.getToken(
-        channleName: state.channelName!,
-      );
-
-      tokenResult.handle(
-        onSuccess: (tokenData) async {
-          final String newToken = (tokenData['token']['token']).toString();
-          if (newToken.isNotEmpty && _engine != null) {
-            await _engine!.renewToken(newToken);
-            emit(state.copyWith(token: newToken));
-          }
-        },
-        onFailed: (message, code) {
-          log('renew token failed: $message');
-        },
-      );
+      final credentials = await LiveToken.fetch(channelName);
+      if (_finished) return;
+      await _engine?.renewToken(credentials.token);
+      emit(state.copyWith(token: credentials.token));
     } catch (e) {
-      log('renew token error: $e');
+      // When the token does expire, the connection fails and _rejoin runs.
+      log('live viewer: renew token failed: $e');
     }
   }
 
-  Future<void> leaveLive() async {
-    try {
-      if (_engine != null) {
-        await _engine!.leaveChannel();
-      }
-      emit(
-        state.copyWith(
-          status: CustomerLiveStatus.initial,
-          isJoined: false,
-          isLiveEnded: false,
-          clearRemoteUid: true,
-          clearError: true,
-          clearSuccess: true,
-        ),
-      );
-    } catch (e) {
-      emit(
-        state.copyWith(
-          status: CustomerLiveStatus.error,
-          errorMessage: AppStrings.happenedErrorAthnaMghadrhLiveStream,
-        ),
-      );
-    }
+  Future<void> _releaseEngine() async {
+    final engine = _engine;
+    _engine = null;
+    if (engine != null) await LiveEngine.release(engine);
   }
 
-  Future<void> disposeEngine() async {
-    try {
-      if (_engine != null) {
-        await _engine!.leaveChannel();
-        await _engine!.release();
-        _engine = null;
-      }
-    } catch (_) {}
+  @override
+  Future<void> close() async {
+    _closing = true;
+    _lifecycle.dispose();
+    _hostReturnTimer?.cancel();
+    await _releaseEngine();
+    return super.close();
   }
-
-  RtcEngine? get engine => _engine;
 }

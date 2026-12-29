@@ -27,6 +27,18 @@ class LiveCustomerState extends Equatable {
   final bool isLiveEnded;
   final bool isLoadingDetails;
 
+  /// The viewer's own mute button.
+  final bool isSoundOn;
+
+  /// This phone lost the live and is getting it back.
+  final bool isReconnecting;
+
+  /// The seller dropped out without ending the live, and may return.
+  final bool isHostAway;
+
+  /// False while the seller's camera is off or their app is in background.
+  final bool isHostVideoOn;
+
   const LiveCustomerState({
     this.status = CustomerLiveStatus.initial,
     this.errorMessage,
@@ -40,6 +52,10 @@ class LiveCustomerState extends Equatable {
     this.isJoined = false,
     this.isLiveEnded = false,
     this.isLoadingDetails = false,
+    this.isSoundOn = true,
+    this.isReconnecting = false,
+    this.isHostAway = false,
+    this.isHostVideoOn = true,
   });
 
   LiveCustomerState copyWith({
@@ -55,6 +71,10 @@ class LiveCustomerState extends Equatable {
     bool? isJoined,
     bool? isLiveEnded,
     bool? isLoadingDetails,
+    bool? isSoundOn,
+    bool? isReconnecting,
+    bool? isHostAway,
+    bool? isHostVideoOn,
     bool clearError = false,
     bool clearSuccess = false,
     bool clearRemoteUid = false,
@@ -73,6 +93,10 @@ class LiveCustomerState extends Equatable {
       isJoined: isJoined ?? this.isJoined,
       isLiveEnded: isLiveEnded ?? this.isLiveEnded,
       isLoadingDetails: isLoadingDetails ?? this.isLoadingDetails,
+      isSoundOn: isSoundOn ?? this.isSoundOn,
+      isReconnecting: isReconnecting ?? this.isReconnecting,
+      isHostAway: isHostAway ?? this.isHostAway,
+      isHostVideoOn: isHostVideoOn ?? this.isHostVideoOn,
     );
   }
 
@@ -90,5 +114,9 @@ class LiveCustomerState extends Equatable {
     isJoined,
     isLiveEnded,
     isLoadingDetails,
+    isSoundOn,
+    isReconnecting,
+    isHostAway,
+    isHostVideoOn,
   ];
 }

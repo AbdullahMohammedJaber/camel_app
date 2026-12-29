@@ -23,6 +23,9 @@ class SellerLiveState extends Equatable {
   final bool isPreviewReady;
   final bool isJoined;
 
+  /// The connection dropped and is being restored; the live is still open.
+  final bool isReconnecting;
+
   final String? liveId;
   final String? channelName;
   final String? token;
@@ -44,6 +47,7 @@ class SellerLiveState extends Equatable {
     this.isMicOn = true,
     this.isPreviewReady = false,
     this.isJoined = false,
+    this.isReconnecting = false,
     this.liveId,
     this.channelName,
     this.token,
@@ -60,6 +64,7 @@ class SellerLiveState extends Equatable {
     bool? isMicOn,
     bool? isPreviewReady,
     bool? isJoined,
+    bool? isReconnecting,
     String? liveId,
     String? channelName,
     String? token,
@@ -81,6 +86,7 @@ class SellerLiveState extends Equatable {
       isMicOn: isMicOn ?? this.isMicOn,
       isPreviewReady: isPreviewReady ?? this.isPreviewReady,
       isJoined: isJoined ?? this.isJoined,
+      isReconnecting: isReconnecting ?? this.isReconnecting,
       liveId: liveId ?? this.liveId,
       channelName: channelName ?? this.channelName,
       token: token ?? this.token,
@@ -91,6 +97,13 @@ class SellerLiveState extends Equatable {
           clearSuccess ? null : (successMessage ?? this.successMessage),
     );
   }
+
+  bool get isFinishing =>
+      status == SellerLiveStatus.ending || status == SellerLiveStatus.ended;
+
+  /// Decided by the channel, not by [status]: an error while on air must not
+  /// send the seller back to the "create live" page with the live running.
+  bool get showsBroadcast => isJoined || isFinishing;
 
   bool get canStart =>
       title.trim().isNotEmpty &&
@@ -108,6 +121,7 @@ class SellerLiveState extends Equatable {
     isMicOn,
     isPreviewReady,
     isJoined,
+    isReconnecting,
     liveId,
     channelName,
     token,
