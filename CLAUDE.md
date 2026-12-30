@@ -115,7 +115,7 @@ When a file is ported from `d:\projects\horse\lib`, change `package:horse/` to `
 
 ### Store listing
 
-`store_listing/screenshots/` holds the store screenshots: `google_play` (1080×1920), `app_store_6_9` (1320×2868) and `app_store_6_5` (1284×2778), 9 slides for the App Store and 8 for Google Play, its limit (`play: false` in `store.js` drops product details there). Each is a mockup screen in a phone frame under an Arabic headline: splash, home, auction, live, product details, chat, shop, signup (shown scrolled, `scroll:`), seller home. They are drawn, not captured: `node store.js [horse|sheep|camel|all]` in `d:\projects\sheep\mockups\_generator` (headless Edge) renders all three apps from the shared mockup screens; slide titles and colours are in `store.js`.
+`store_listing/screenshots/` holds the store screenshots: `google_play` (1080×1920), `app_store_6_3` (1179×2556, since 2026-12-30; it replaced the 6.9" and 6.5" sizes), 9 slides for the App Store and 8 for Google Play, its limit (`play: false` in `store.js` drops product details there). Each is a mockup screen in a phone frame under an Arabic headline: splash, home, auction, live, product details, chat, shop, signup (shown scrolled, `scroll:`), seller home. They are drawn, not captured: `node store.js [horse|sheep|camel|all]` in `d:\projects\sheep\mockups\_generator` (headless Edge) renders all three apps from the shared mockup screens; slide titles and colours are in `store.js`.
 
 ### Gotchas
 
